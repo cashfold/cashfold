@@ -21,7 +21,7 @@
     "@heroicons/react": "2.2.0",
     "@tailwindcss/postcss": "4.3.5",
     "clsx": "2.1.1",
-    "intl-messageformat": "12.1.5",
+    "intl-messageformat": "12.2.1",
     "next": "16.4.5",
     "postcss": "8.5.33",
     "qrcode-generator": "2.0.4",
