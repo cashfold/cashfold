@@ -25,11 +25,11 @@
     "nodemailer": "10.6.0"
   },
   "devDependencies": {
-    "@testcontainers/postgresql": "12.2.1",
+    "@testcontainers/postgresql": "12.2.2",
     "@types/node": "26.6.6",
     "@types/pg": "8.23.1",
     "@types/ws": "8.18.2",
-    "testcontainers": "12.2.1",
+    "testcontainers": "12.2.2",
     "esbuild": "0.28.2",
     "@cashfold/crypto": "workspace:*"
   }
