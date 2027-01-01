@@ -1,7 +1,7 @@
 'use client';
 
 import { canTransition, MAX_NOTE, type TransferRow, type TxnStatus } from '@cashfold/core';
-import { useState, type FormEvent, type MutableRefObject } from 'react';
+import { useEffect, useState, type FormEvent, type MutableRefObject } from 'react';
 import { InputField, SelectField, TextareaField } from '../forms/Field';
 import { useI18n } from '../i18n/I18nProvider';
 import { deviceOffsetAt, inputToMoment } from '../ledger/dates';
@@ -10,18 +10,19 @@ import { useLedger } from '../ledger/LedgerProvider';
 import { suggestDestination } from '../ledger/transfer/suggest';
 import { Button, Disclosure, SelectOption } from '../kit';
 import { AmountInput } from './AmountInput';
-import { transferTo, type EntryDraft } from './draft';
+import { transferAccounts, transferTo, type EntryDraft } from './draft';
 import type { ModeReport, PatchDraft } from './modes';
 import { RatePrompt } from './RatePrompt';
 import { intoView, useFieldErrors } from './useFieldErrors';
+import { ADD_ACCOUNT_HREF } from '../accounts/add-account-link';
 import { AccountOption } from '../accounts/AccountOption';
 
 /** Move money between two accounts (the transfer mode of the add sheet). The command and payload are those of the former Transfers screen. */
-export function TransferMode({ formId, takeFocus, existing, draft, patch, report }: { formId: string; takeFocus: MutableRefObject<boolean>; existing?: TransferRow | undefined; draft: EntryDraft; patch: PatchDraft; report: ModeReport }) {
+export function TransferMode({ formId, takeFocus, existing, draft, patch, report, onAddAccount }: { formId: string; takeFocus: MutableRefObject<boolean>; existing?: TransferRow | undefined; draft: EntryDraft; patch: PatchDraft; report: ModeReport; onAddAccount: () => void }) {
   const { t, locale } = useI18n();
   const ledger = useLedger();
   const basics = ledger.basics!;
-  const usable = basics.accounts.filter((a) => !a.archived || a.id === existing?.fromAccountId || a.id === existing?.toAccountId);
+  const usable = transferAccounts(basics.accounts, existing);
   const { accountId: fromId, amount: fromText, toAmount: toText, when, note, status, rateId } = draft;
   const toId = transferTo(draft, usable);
   const from = basics.accounts.find((a) => a.id === fromId);
@@ -31,6 +32,9 @@ export function TransferMode({ formId, takeFocus, existing, draft, patch, report
   const { formRef, errorFor, fail, forget } = useFieldErrors(draft);
   const [hint, setHint] = useState<string | undefined>();
   const [needRate, setNeedRate] = useState<{ currency: string; asOfUtcS: number } | undefined>();
+
+  // A hint about a suggestion is about the values it was made from.
+  useEffect(() => setHint(undefined), [fromText, when, fromId, toId]);
 
   const fromParsed = from === undefined || fromText.trim() === '' ? undefined : ledger.parse(fromText, from.currency);
   const toParsed = to === undefined ? undefined : sameCurrency ? fromParsed : toText.trim() === '' ? undefined : ledger.parse(toText, to.currency);
@@ -65,8 +69,20 @@ export function TransferMode({ formId, takeFocus, existing, draft, patch, report
     return <RatePrompt {...needRate} formId={formId} onBack={() => { setNeedRate(undefined); report.rateMode(false); }} onSaved={() => { setNeedRate(undefined); report.rateMode(false); void submit(); }} />;
   }
 
+  if (usable.length < 2) {
+    return (
+      <div className="space-y-3">
+        <p>{t('ledger.xfer.needTwo')}</p>
+        <Button outline href={ADD_ACCOUNT_HREF} onClick={(e: React.MouseEvent) => { e.preventDefault(); onAddAccount(); }}>{t('ledger.accounts.add')}</Button>
+      </div>
+    );
+  }
+
   return (
     <form id={formId} ref={formRef} onSubmit={submit} noValidate className="space-y-4">
+      <div data-field="amount">
+        <AmountInput label={t('ledger.xfer.fromAmount')} currency={from?.currency ?? 'USD'} value={fromText} onChange={(v) => patch({ amount: v })} takeFocus={takeFocus} emphasis error={errorFor('amount')} />
+      </div>
       <div data-field="account">
         <SelectField label={t('ledger.xfer.from')} value={fromId} onChange={(v) => patch({ accountId: v })} error={errorFor('account')}>
           {usable.map((a) => <AccountOption key={a.id} account={a} />)}
@@ -76,9 +92,6 @@ export function TransferMode({ formId, takeFocus, existing, draft, patch, report
         <SelectField label={t('ledger.xfer.to')} value={toId} onChange={(v) => patch({ toId: v })} error={errorFor('toId')}>
           {usable.map((a) => <AccountOption key={a.id} account={a} />)}
         </SelectField>
-      </div>
-      <div data-field="amount">
-        <AmountInput label={t('ledger.xfer.fromAmount')} currency={from?.currency ?? 'USD'} value={fromText} onChange={(v) => patch({ amount: v })} takeFocus={takeFocus} emphasis error={errorFor('amount')} />
       </div>
       {sameCurrency ? (
         <p className="text-sm text-zinc-600 dark:text-zinc-400" data-testid="mirrored">{t('ledger.xfer.mirrored', { currency: from.currency })}</p>

@@ -65,6 +65,7 @@ test.describe('@ux add sheet', () => {
     test.setTimeout(240_000);
     await intoApp(page);
     await addAccount(page, 'Everyday', '100.00');
+    await addAccount(page, 'Savings', '0');
     await go(page, 'Transactions');
     await page.getByRole('button', { name: 'Add', exact: true }).first().click();
     await page.getByRole('tab', { name: 'Transfer' }).click();
@@ -75,6 +76,7 @@ test.describe('@ux add sheet', () => {
     test.setTimeout(240_000);
     await intoApp(page);
     await addAccount(page, 'Everyday', '100.00');
+    await addAccount(page, 'Savings', '0');
     await go(page, 'Transactions');
     await page.getByRole('button', { name: 'Add', exact: true }).first().click();
     await page.getByLabel(/^Amount/).fill('12.50');
@@ -104,6 +106,7 @@ test.describe('@ux add sheet keeps what was typed', () => {
   test('keeps payee, tags, attachment and each category across tabs, and records only the visible one', async ({ page }) => {
     await intoApp(page);
     await addAccount(page, 'Everyday', '100.00');
+    await addAccount(page, 'Savings', '0');
     await go(page, 'Transactions');
     const sheet = await openAdd(page);
     await sheet.getByLabel(/^Amount/).fill('12.50');
@@ -565,5 +568,67 @@ test.describe('@ux add sheet errors', () => {
     await expect(dialog(page).getByLabel('Note')).toHaveValue('Stamps');
     await expect(save(page)).toBeVisible();
     await expect(page.getByRole('tab', { name: 'Expense' })).toBeVisible();
+  });
+});
+
+test.describe('@ux add sheet transfers', () => {
+  test.beforeEach(({ browserName }) => {
+    test.skip(browserName === 'webkit', 'OPFS access handles in workers are verified on Chromium and Firefox');
+  });
+
+  const dialog = (page: Page) => page.getByRole('dialog');
+
+  test('with one account it says a second is needed and opens the form to add one', async ({ page, expectNoA11yViolations }) => {
+    test.setTimeout(240_000);
+    await intoApp(page);
+    await addAccount(page, 'Everyday', '100.00');
+    await go(page, 'Transactions');
+    await openAdd(page);
+    await page.getByRole('tab', { name: 'Transfer' }).click();
+    await expect(dialog(page).getByRole('heading', { name: 'Add transfer' })).toBeVisible();
+    await expect(dialog(page)).toContainText('You need two accounts to make a transfer.');
+    await expect(dialog(page).getByRole('button', { name: 'Save' })).toHaveCount(0);
+    await expectNoA11yViolations();
+    await dialog(page).getByRole('link', { name: 'Add account' }).click();
+    await expect(page).toHaveURL(/\/accounts\/$/);
+    await expect(dialog(page).getByRole('heading', { name: 'Add account' })).toBeVisible();
+  });
+
+  test('starts from the last account, keeps what was typed across tabs and drops a stale hint', async ({ page }) => {
+    test.setTimeout(240_000);
+    await intoApp(page);
+    await addAccount(page, 'Everyday', '100.00');
+    await addAccount(page, 'Euros', '100.00', 'EUR');
+    await go(page, 'Transactions');
+    await openAdd(page);
+    await chooseAccount(dialog(page).getByLabel('Account'), 'Everyday');
+    await dialog(page).getByLabel(/^Amount/).fill('1.00');
+    await dialog(page).getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    await openAdd(page);
+    await dialog(page).getByLabel(/^Amount/).fill('25.00');
+    await dialog(page).getByLabel('Date and time').fill('2027-01-01T10:00');
+    await page.getByRole('tab', { name: 'Transfer' }).click();
+    await expect(dialog(page).getByLabel('From account')).toContainText('Everyday');
+    await expect(dialog(page).getByLabel('To account')).toContainText('Euros');
+    await expect(dialog(page).getByLabel(/^Amount leaving/)).toHaveValue('25.00');
+    await expect(dialog(page).getByLabel('Date and time')).toHaveValue('2027-01-01T10:00');
+    // The amount is the first field of the form.
+    expect(await dialog(page).locator('form input, form button').first().evaluate((el) => (el as HTMLInputElement).value)).toBe('25.00');
+    await dialog(page).getByRole('button', { name: 'More details' }).click();
+    await dialog(page).getByLabel('Note').fill('Savings');
+
+    await dialog(page).getByRole('button', { name: 'Suggest from exchange rate' }).click();
+    await expect(dialog(page).getByText(/No exchange rate is known/)).toBeVisible();
+    await dialog(page).getByLabel(/^Amount leaving/).fill('26.00');
+    await expect(dialog(page).getByText(/No exchange rate is known/)).toHaveCount(0);
+
+    await page.getByRole('tab', { name: 'Expense' }).click();
+    await expect(dialog(page).getByLabel(/^Amount/)).toHaveValue('26.00');
+    await expect(dialog(page).getByLabel('Account')).toContainText('Everyday');
+    await page.getByRole('tab', { name: 'Transfer' }).click();
+    await dialog(page).getByRole('button', { name: 'More details' }).click();
+    await expect(dialog(page).getByLabel('Note')).toHaveValue('Savings');
   });
 });

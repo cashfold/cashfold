@@ -110,6 +110,11 @@ export function isDraftDirty(initial: EntryDraft, current: EntryDraft): boolean 
   return isDirty(typed(initial), typed(current)) || initial.attachment.file !== current.attachment.file || initial.attachment.remove !== current.attachment.remove;
 }
 
+/** The accounts money can move between: those not archived, and the two an edited transfer already uses. */
+export function transferAccounts<A extends { id: string; archived?: boolean }>(accounts: readonly A[], existing?: TransferRow): A[] {
+  return accounts.filter((a) => !a.archived || a.id === existing?.fromAccountId || a.id === existing?.toAccountId);
+}
+
 /** A transfer's "to" account: the one chosen, else the first that is not "from". */
 export function transferTo(draft: Pick<EntryDraft, 'toId' | 'accountId'>, accounts: readonly { id: string }[]): string {
   return draft.toId !== '' ? draft.toId : accounts.find((a) => a.id !== draft.accountId)?.id ?? accounts[0]?.id ?? '';
@@ -196,12 +201,13 @@ export function validateDraft(draft: EntryDraft, context: ValidationContext): Fi
 
   if (draft.kind === 'transfer') {
     const { existingTransfer: existing } = context;
-    const usable = context.accounts.filter((a) => !a.archived || a.id === existing?.fromAccountId || a.id === existing?.toAccountId);
+    const usable = transferAccounts(context.accounts, existing);
     const to = context.accounts.find((a) => a.id === transferTo(draft, usable));
+    // The amount leaving is the first field of the form.
+    if (account !== undefined) amount('amount', draft.amount, account.currency);
     if (account === undefined) fail('account', 'ledger.xfer.error.accounts');
     if (to === undefined) fail('toId', 'ledger.xfer.error.accounts');
     else if (to.id === account?.id) fail('toId', 'ledger.xfer.error.same');
-    if (account !== undefined) amount('amount', draft.amount, account.currency);
     if (account !== undefined && to !== undefined && account.currency !== to.currency) amount('toAmount', draft.toAmount, to.currency);
     when();
     return errors;

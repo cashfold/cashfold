@@ -4,7 +4,7 @@ import { labelKey, type TransactionRow, type TransferRow } from '@cashfold/core'
 import { deviceOffsetAt, inputToMoment, momentToInput } from '../ledger/dates';
 import { parseDegrees, type parseMoney } from '../ledger/format';
 import type { Outcome } from '../ledger/LedgerProvider';
-import { categoryNames, matchCategory, tagNamesOf, transferTo, validateDraft, type EntryDraft, type FieldError } from './draft';
+import { categoryNames, matchCategory, tagNamesOf, transferAccounts, transferTo, validateDraft, type EntryDraft, type FieldError } from './draft';
 
 interface Named {
   readonly id: string;
@@ -168,7 +168,7 @@ async function saveTransaction(deps: SaveDeps, draft: EntryDraft): Promise<SaveR
 
 async function saveTransfer(deps: SaveDeps, draft: EntryDraft): Promise<SaveResult> {
   const { existingTransfer: existing } = deps;
-  const usable = deps.accounts.filter((a) => !a.archived || a.id === existing?.fromAccountId || a.id === existing?.toAccountId);
+  const usable = transferAccounts(deps.accounts, existing);
   const from = deps.accounts.find((a) => a.id === draft.accountId);
   const to = deps.accounts.find((a) => a.id === transferTo(draft, usable));
   const fromParsed = from && deps.parse(draft.amount, from.currency);

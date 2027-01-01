@@ -1,7 +1,7 @@
 import { MAX_TAGS, type TransactionRow, type TransferRow } from '@cashfold/core';
 import { describe, expect, it } from 'vitest';
 import { loadAmountExpression, parseMoney } from '../ledger/format';
-import { initialDraft, isDraftDirty, matchCategory, validateDraft, type DraftSource, type EntryDraft } from './draft';
+import { initialDraft, isDraftDirty, matchCategory, transferAccounts, transferTo, validateDraft, type DraftSource, type EntryDraft } from './draft';
 
 await loadAmountExpression();
 
@@ -161,5 +161,21 @@ describe('validateDraft', () => {
     expect(run({ toId: 'eur', amount: '' })).toEqual([['amount', 'ledger.amount.empty'], ['toAmount', 'ledger.amount.empty']]);
     expect(run({ toId: 'eur', toAmount: '0' })).toEqual([['toAmount', 'ledger.tx.error.positive']]);
     expect(run({ toId: 'eur', toAmount: '4' })).toEqual([]);
+  });
+});
+
+describe('a new transfer', () => {
+  const three = [...accounts, { id: 'fund', name: 'Fund', currency: 'USD', archived: false }];
+
+  it('starts from the account last used and goes to a different one', () => {
+    const d = initialDraft(source({ kind: 'transfer', accounts: three }));
+    expect(d.accountId).toBe('bank');
+    expect(transferTo(d, three)).toBe('cash');
+    expect(transferTo({ ...d, accountId: 'cash' }, three)).toBe('bank');
+  });
+
+  it('counts only accounts that can take part, keeping those of an edited transfer', () => {
+    expect(transferAccounts(accounts).map((a) => a.id)).toEqual(['cash', 'bank']);
+    expect(transferAccounts(accounts, transfer).map((a) => a.id)).toEqual(['cash', 'bank', 'old']);
   });
 });

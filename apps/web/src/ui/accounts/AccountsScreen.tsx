@@ -4,7 +4,8 @@ import {
   ACCOUNT_KINDS, type AccountGroup, type AccountKind, type AccountRow, type DeletionSummary, type LocalDate,
 } from '@cashfold/core';
 import Link from 'next/link';
-import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
+import { Suspense, useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { InputField, SelectField } from '../forms/Field';
 import { useRowContextMenu } from '../desktop/ContextMenu';
 import { usePrivacy } from '../privacy/usePrivacy';
@@ -19,6 +20,7 @@ import { prefsStore, usePrefs } from '../prefs/usePrefs';
 import { useAddSheet } from '../shell/add-context';
 import { useStatus } from '../shell/StatusProvider';
 import { AmountInput } from '../transactions/AmountInput';
+import { asksToAddAccount } from './add-account-link';
 import { accountActions } from './account-actions';
 import { moveWithin } from './account-order';
 import { accountSections, groupOf, type AccountSection } from './account-sections';
@@ -40,6 +42,19 @@ interface FormState {
   limit: string;
   inNetWorth: boolean;
   group: string;
+}
+
+/** Opens the add-account form for a link that asks for it, and takes the request out of the address. Reads it, so it sits in a Suspense boundary. */
+function AddAccountRequest({ onRequest }: { onRequest: () => void }) {
+  const params = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
+  useEffect(() => {
+    if (!asksToAddAccount(params)) return;
+    onRequest();
+    router.replace(pathname);
+  }, [params]);
+  return null;
 }
 
 /** Accounts as cards grouped by group or by type, with a menu per account (FR-028). */
@@ -140,6 +155,9 @@ export function AccountsScreen() {
       titleKey="page.accounts.title"
       actions={<div className="flex flex-wrap items-center gap-3"><Button outline onClick={() => setGroupForm('new')}>{t('ledger.groups.add')}</Button><Button onClick={() => setCreating(true)}>{t('ledger.accounts.add')}</Button></div>}
     >
+      <Suspense fallback={null}>
+        <AddAccountRequest onRequest={() => setCreating(true)} />
+      </Suspense>
       <p className="mt-3 text-zinc-600 dark:text-zinc-400">{t('ledger.accounts.lede')}</p>
       {groups.length === 0 ? <p className="mt-2 text-zinc-600 dark:text-zinc-400">{t('ledger.groups.lede')}</p> : null}
       {message ? <p role="alert" className="mt-3 text-(--danger)">{message}</p> : null}

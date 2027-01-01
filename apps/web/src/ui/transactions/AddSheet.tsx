@@ -1,7 +1,9 @@
 'use client';
 
 import type { TransactionRow, TransferRow } from '@cashfold/core';
+import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { ADD_ACCOUNT_HREF } from '../accounts/add-account-link';
 import { useCore } from '../core/CoreProvider';
 import { useI18n } from '../i18n/I18nProvider';
 import { Button, ConfirmDialog, Sheet, Tabs } from '../kit';
@@ -10,7 +12,7 @@ import { usePrivacy } from '../privacy/usePrivacy';
 import type { AddRequest } from '../shell/add-context';
 import { useStatus } from '../shell/StatusProvider';
 import { prefsStore, usePrefs } from '../prefs/usePrefs';
-import { initialDraft, isDraftDirty, type EntryDraft, type EntryKind } from './draft';
+import { initialDraft, isDraftDirty, transferAccounts, type EntryDraft, type EntryKind } from './draft';
 import type { ModeReport, PatchDraft } from './modes';
 import { recordRecents } from './recents';
 import { savedMessage } from './saved-message';
@@ -31,6 +33,7 @@ export function AddSheet({ entry, request, existing, existingTransfer, onClosed 
   const ledger = useLedger();
   const core = useCore();
   const status = useStatus();
+  const router = useRouter();
   const { on: privacy } = usePrivacy();
   const recents = usePrefs((p) => p.recents);
   const editing = existing !== undefined || existingTransfer !== undefined;
@@ -112,16 +115,20 @@ export function AddSheet({ entry, request, existing, existingTransfer, onClosed 
   }, [foldGone, guard]);
 
   const noAccounts = ledger.basics !== undefined && ledger.basics.accounts.length === 0;
+  const transfer = draft === undefined ? existingTransfer !== undefined || request?.type === 'transfer' : draft.kind === 'transfer';
+  const needTwo = transfer && ledger.basics !== undefined && transferAccounts(ledger.basics.accounts, existingTransfer).length < 2;
+  /** Leaves the sheet, asking first if it holds input, then opens the add-account form. */
+  const addAccount = () => guard.leave(() => router.push(ADD_ACCOUNT_HREF));
 
   return (
     <>
       <Sheet
         open onClose={guard.requestClose} size="md"
-        title={editing ? t('ledger.add.edit') : t('ledger.add.title')}
+        title={t(transfer ? (editing ? 'ledger.xfer.edit' : 'ledger.xfer.add') : editing ? 'ledger.add.edit' : 'ledger.add.title')}
         footer={noAccounts ? null : (
           <>
             <Button plain type="button" onClick={guard.requestClose} disabled={busy}>{t('ledger.cancel')}</Button>
-            <Button type="submit" form={FORM_ID} disabled={busy || draft === undefined}>{rate ? t('ledger.rate.save') : t('ledger.add.save')}</Button>
+            {needTwo ? null : <Button type="submit" form={FORM_ID} disabled={busy || draft === undefined}>{rate ? t('ledger.rate.save') : t('ledger.add.save')}</Button>}
           </>
         )}
       >
@@ -134,7 +141,7 @@ export function AddSheet({ entry, request, existing, existingTransfer, onClosed 
                 items={(['expense', 'income', 'transfer'] as const).map((k) => ({ value: k, label: t(`ledger.add.kind.${k}`) }))} />
             )}
             {draft.kind === 'transfer'
-              ? <TransferMode formId={FORM_ID} takeFocus={takeFocus} existing={existingTransfer} draft={draft} patch={patch} report={report} />
+              ? <TransferMode formId={FORM_ID} takeFocus={takeFocus} existing={existingTransfer} draft={draft} patch={patch} report={report} onAddAccount={addAccount} />
               : <TransactionMode formId={FORM_ID} takeFocus={takeFocus} existing={existing} draft={draft} patch={patch} report={report} />}
           </div>
         )}
