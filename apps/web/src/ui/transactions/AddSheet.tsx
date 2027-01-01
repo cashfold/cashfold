@@ -125,7 +125,12 @@ export function AddSheet({ entry, request, existing, existingTransfer, onClosed 
       <Sheet
         open onClose={guard.requestClose} size="md"
         title={t(transfer ? (editing ? 'ledger.xfer.edit' : 'ledger.xfer.add') : editing ? 'ledger.add.edit' : 'ledger.add.title')}
-        footer={noAccounts ? null : (
+        footer={noAccounts ? (
+          <>
+            <Button plain type="button" onClick={guard.requestClose}>{t('ledger.close')}</Button>
+            <Button type="button" onClick={addAccount}>{t('ledger.accounts.add')}</Button>
+          </>
+        ) : (
           <>
             <Button plain type="button" onClick={guard.requestClose} disabled={busy}>{t('ledger.cancel')}</Button>
             {needTwo ? null : <Button type="submit" form={FORM_ID} disabled={busy || draft === undefined}>{rate ? t('ledger.rate.save') : t('ledger.add.save')}</Button>}

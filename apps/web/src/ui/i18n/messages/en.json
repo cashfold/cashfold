@@ -440,7 +440,7 @@
   "ledger.tx.place.name": "Place name",
   "ledger.tx.place.lat": "Latitude",
   "ledger.tx.place.lon": "Longitude",
-  "ledger.tx.place.hint": "Decimal degrees, for example from a map. Stored on this device only, encrypted like everything else.",
+  "ledger.tx.place.hint": "Decimal degrees, for example from a map. Encrypted on this device and synced with the transaction.",
   "ledger.tx.place.use": "Use my current location",
   "ledger.tx.place.locating": "Looking for your location…",
   "ledger.tx.place.denied": "The browser did not share your location. You can type the coordinates instead.",
@@ -1673,5 +1673,6 @@
   "ledger.amount.empty": "Enter an amount",
   "ledger.amount.wrong_mark": "Use “{mark}” as the decimal mark.",
   "ledger.xfer.error.same": "Choose two different accounts.",
-  "ledger.rate.back": "Back"
+  "ledger.rate.back": "Back",
+  "help.shortcut.new-entry": "New entry"
 }

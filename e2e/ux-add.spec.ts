@@ -632,3 +632,47 @@ test.describe('@ux add sheet transfers', () => {
     await expect(dialog(page).getByLabel('Note')).toHaveValue('Savings');
   });
 });
+
+test.describe('@ux add sheet from anywhere', () => {
+  test.beforeEach(({ browserName }) => {
+    test.skip(browserName === 'webkit', 'OPFS access handles in workers are verified on Chromium and Firefox');
+  });
+
+  const dialog = (page: Page) => page.getByRole('dialog');
+
+  test('with no account it offers Close and a way to add one', async ({ page, expectNoA11yViolations }) => {
+    test.setTimeout(240_000);
+    await intoApp(page);
+    await go(page, 'Transactions');
+    await page.getByRole('button', { name: 'Add', exact: true }).first().click();
+    await expect(dialog(page)).toContainText('Add an account first');
+    await expectNoA11yViolations();
+    await dialog(page).getByRole('button', { name: 'Close' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Add', exact: true }).first().click();
+    await dialog(page).getByRole('button', { name: 'Add account' }).click();
+    await expect(page).toHaveURL(/\/accounts\/$/);
+    await dialog(page).getByLabel('Name', { exact: true }).fill('Everyday');
+    await dialog(page).getByRole('button', { name: 'Create account' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await openAdd(page);
+  });
+
+  test('N opens a new entry, is typed as a letter in a field and does nothing under a dialog', async ({ page }) => {
+    test.setTimeout(240_000);
+    await intoApp(page);
+    await addAccount(page, 'Everyday', '100.00');
+    await go(page, 'Overview');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.keyboard.press('n');
+    await expect(dialog(page).getByLabel(/^Amount/)).toBeFocused();
+    await dialog(page).getByRole('button', { name: 'More details' }).click();
+    await dialog(page).getByLabel('Note').pressSequentially('nn');
+    await expect(dialog(page).getByLabel('Note')).toHaveValue('nn');
+    await page.getByRole('tab', { name: 'Income' }).focus();
+    await page.keyboard.press('n');
+    await expect(page.getByRole('dialog')).toHaveCount(1);
+    await expect(dialog(page).getByLabel('Note')).toHaveValue('nn');
+  });
+});

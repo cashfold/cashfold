@@ -463,7 +463,7 @@
   "ledger.tx.place.name": "Nazwa miejsca",
   "ledger.tx.place.lat": "Szerokość geograficzna",
   "ledger.tx.place.lon": "Długość geograficzna",
-  "ledger.tx.place.hint": "Stopnie dziesiętne, na przykład z mapy. Zapisywane tylko na tym urządzeniu, zaszyfrowane jak wszystko inne.",
+  "ledger.tx.place.hint": "Stopnie dziesiętne, na przykład z mapy. Szyfrowane na tym urządzeniu i synchronizowane razem z transakcją.",
   "ledger.tx.place.use": "Użyj mojej bieżącej lokalizacji",
   "ledger.tx.place.locating": "Ustalanie Twojej lokalizacji…",
   "ledger.tx.place.denied": "Przeglądarka nie udostępniła Twojej lokalizacji. Zamiast tego możesz wpisać współrzędne.",
@@ -1696,5 +1696,6 @@
   "ledger.amount.empty": "Wpisz kwotę",
   "ledger.amount.wrong_mark": "Jako separatora dziesiętnego użyj „{mark}”.",
   "ledger.xfer.error.same": "Wybierz dwa różne konta.",
-  "ledger.rate.back": "Wstecz"
+  "ledger.rate.back": "Wstecz",
+  "help.shortcut.new-entry": "Nowy wpis"
 }

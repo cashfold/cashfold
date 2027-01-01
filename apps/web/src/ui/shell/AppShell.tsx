@@ -26,6 +26,7 @@ const PrivacySidebarItemLazy = lazy(() => import('../privacy/PrivacySwitch').the
 const PrivacyKeysLazy = lazy(() => import('../privacy/PrivacyKeys').then((module) => ({ default: module.PrivacyKeys })));
 const PaletteHostLazy = lazy(() => import('../palette/PaletteHost').then((module) => ({ default: module.PaletteHost })));
 import { DesktopOnly } from '../desktop/lazy';
+import { NewKey } from './NewKey';
 import { useDesktop } from '../desktop/useDesktop';
 import { ReminderService } from '../desktop/ReminderService';
 import { PrivacyCover } from './PrivacyCover';
@@ -172,6 +173,7 @@ function UnlockedShell({ children }: { children: ReactNode }) {
             <DesktopOnly load={() => import('../desktop/DropTarget')} />
             <DesktopOnly load={() => import('../desktop/DesktopPresence')} />
             <ReminderService />
+            <NewKey />
             <Suspense fallback={null}><PaletteHostLazy /><PrivacyKeysLazy /></Suspense>
             <Banners />
             {children}

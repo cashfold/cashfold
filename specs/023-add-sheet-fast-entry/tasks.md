@@ -126,12 +126,12 @@ description: "Task list for fast and safe entry in the add sheet"
 
 **Independent test**: press Add with no account; press N on several screens; read the place hint.
 
-- [ ] T048 [US6] Rewrite `ledger.tx.place.hint` in the three catalogues: decimal degrees, for example from a map; encrypted on this device and synced with the transaction. Remove "Stored on this device only" (FR-030). Search `docs/` for the same claim
-- [ ] T049 [US6] Write failing tests in `UI/shell/new-key.test.ts` for `isNewKey(event)`: true for `event.key` n or N, or for `event.code` `KeyN` when `event.key` is not a Latin letter (a Ukrainian layout types т there), with no modifier, not repeated, not already handled, and not from an input, textarea, select or editable element
-- [ ] T050 [US6] Create `UI/shell/new-key.ts` and `UI/shell/NewKey.tsx` on the model of `UI/privacy/PrivacyKeys.tsx`: browser only, no dialog open, not covered; calls `openAdd()`. Mount it in `UnlockedShell` in `UI/shell/AppShell.tsx` (FR-029)
-- [ ] T051 [US6] In `UI/shell/HelpDialog.tsx` add a browser-only row for N. Do not add it to `HELP_SHORTCUTS` in `packages/platform`, which the desktop shell's tests compare with its own table. Update `UI/shell/HelpDialog.test.tsx` and `e2e/ux-help.spec.ts`
-- [ ] T052 [US6] In `UI/transactions/AddSheet.tsx` give the no-account state a footer with Close and a button that closes and opens the add-account form on `/accounts/`, using the query parameter added in T046 (FR-028)
-- [ ] T053 [US6] Add Playwright tests to `e2e/ux-add.spec.ts`: no account shows both buttons and adding an account works; N opens from Overview, types `n` in a text field, and does nothing while a dialog is open
+- [X] T048 [US6] Rewrite `ledger.tx.place.hint` in the three catalogues: decimal degrees, for example from a map; encrypted on this device and synced with the transaction. Remove "Stored on this device only" (FR-030). Search `docs/` for the same claim
+- [X] T049 [US6] Write failing tests in `UI/shell/new-key.test.ts` for `isNewKey(event)`: true for `event.key` n or N, or for `event.code` `KeyN` when `event.key` is not a Latin letter (a Ukrainian layout types т there), with no modifier, not repeated, not already handled, and not from an input, textarea, select or editable element
+- [X] T050 [US6] Create `UI/shell/new-key.ts` and `UI/shell/NewKey.tsx` on the model of `UI/privacy/PrivacyKeys.tsx`: browser only, no dialog open, not covered; calls `openAdd()`. Mount it in `UnlockedShell` in `UI/shell/AppShell.tsx` (FR-029)
+- [X] T051 [US6] In `UI/shell/HelpDialog.tsx` add a browser-only row for N. Do not add it to `HELP_SHORTCUTS` in `packages/platform`, which the desktop shell's tests compare with its own table. Update `UI/shell/HelpDialog.test.tsx` and `e2e/ux-help.spec.ts`
+- [X] T052 [US6] In `UI/transactions/AddSheet.tsx` give the no-account state a footer with Close and a button that closes and opens the add-account form on `/accounts/`, using the query parameter added in T046 (FR-028)
+- [X] T053 [US6] Add Playwright tests to `e2e/ux-add.spec.ts`: no account shows both buttons and adding an account works; N opens from Overview, types `n` in a text field, and does nothing while a dialog is open
 
 ## Phase 9: User Story 7 - Usable by everyone, and consistent (P3)
 
