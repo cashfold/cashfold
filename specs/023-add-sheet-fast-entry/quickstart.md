@@ -33,5 +33,6 @@ Set up: create a local account, two accounts, and record a few expenses with cat
 | 12 | No account: Add | Buttons to add an account and close |
 | 13 | Press N on Overview; press N in a text field | Opens; types "n" |
 | 14 | Dark theme, keyboard only, pseudo and rtl projects | No axe errors, no clipping |
+| 15 | Desktop: half-fill, switch Fold from the menu | Asked first; keeping the entry keeps the Fold |
 
 Also check by hand on a real iPhone and Android phone (keyboard opens, Save visible) and with VoiceOver or TalkBack.

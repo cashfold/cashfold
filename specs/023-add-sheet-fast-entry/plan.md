@@ -72,18 +72,22 @@ packages/core/src/ledger/application/transaction-commands.ts   # newPayee / newT
 apps/web/src/worker/ledger-handlers.ts                          # mint ids for new labels
 apps/web/src/app/layout.tsx                                     # viewport: resize content for the keyboard
 apps/web/src/ui/transactions/
-├── AddSheet.tsx, AddSheetHost.tsx, TransactionMode.tsx, TransferMode.tsx
+├── AddSheet.tsx, AddSheetHost.tsx, TransactionMode.tsx, TransferMode.tsx, TransactionsScreen.tsx
 ├── AmountInput.tsx, RatePrompt.tsx, recents.ts
 ├── draft.ts            # new: draft shape, dirtiness, validation, category match (pure)
-└── useSheetGuard.ts    # new: history, Back and unload guard
+├── save.ts             # new: one save path for entries and transfers
+├── useSheetGuard.ts    # new: history, Back and unload guard
+└── useTouchFocus.ts    # new: keyboard within the Add tap
 apps/web/src/ui/kit/    # combobox-create, dialog, sheet, tabs, disclosure, confirm-dialog, input, listbox; new choice-chips, useKeyboardInset
-apps/web/src/ui/shell/  # StatusProvider (clear, parameters), HelpDialog, AppShell (N key)
+apps/web/src/ui/shell/  # StatusProvider (clear, parameters), HelpDialog, AppShell (lock), add-context (openEdit), new-key.ts and NewKey.tsx (new)
 apps/web/src/ui/ledger/AttachmentField.tsx
+apps/web/src/ui/desktop/DesktopActions.tsx                      # Fold switch asks first
+apps/web/src/ui/accounts/AccountsScreen.tsx                     # address that opens the add-account form
 apps/web/src/ui/i18n/messages/{en,uk,pl}.json
 e2e/ux-add.spec.ts
 ```
 
-**Structure Decision**: Keep the existing layout. Only two new modules in the sheet's folder and two in the kit.
+**Structure Decision**: Keep the existing layout. New modules are small: four in the sheet's folder, two in the shell and two in the kit.
 
 ## Delivery: one pull request each, in this order
 

@@ -36,7 +36,7 @@ No `NEEDS CLARIFICATION` items were open. These are the design decisions, from r
 
 ## R6. Back, reload and history
 
-- **Decision**: A guard hook. When the sheet's history entry is popped while the draft is dirty, the host keeps the sheet mounted, pushes the entry again and shows the question. Edit sheets push an entry too. Closing goes back if the sheet pushed, and replaces if it was opened from a link. `beforeunload` covers reload.
+- **Decision**: A guard hook. When the sheet's history entry is popped while the draft is dirty, the host keeps the sheet mounted, pushes the entry again and shows the question. Edit sheets move into the same host, so a change of route cannot unmount them, and push an entry too. While saving, a pop is undone silently. Leaving the unlocked state removes `?new=`; the history entry of an edit sheet is left behind, which is accepted. A Fold switch from the desktop menu goes through the guard, because the sheet now outlives a change of route. Closing goes back if the sheet pushed, and replaces if it was opened from a link. `beforeunload` covers reload.
 - **Rationale**: The router cannot veto navigation. Keeping the component mounted keeps the draft with nothing stored.
 - **Alternatives**: Session storage draft (writes entry content outside the encrypted store); `CloseWatcher` (no Safari).
 
@@ -54,7 +54,7 @@ No `NEEDS CLARIFICATION` items were open. These are the design decisions, from r
 
 ## R9. The N key
 
-- **Decision**: A browser-only key listener like `PrivacyKeys`, and a browser-only row in `HelpContent`.
+- **Decision**: A browser-only key listener like `PrivacyKeys` that matches the character, or the physical key on non-Latin layouts, and a browser-only row in `HelpContent`.
 - **Rationale**: `HELP_SHORTCUTS` is tested against the desktop shell's table in both directions, so it must not gain a browser-only entry. Desktop keeps its primary+N.
 
 ## R10. The confirmation message

@@ -8,7 +8,7 @@
 
 **Input**: User description: "using this documents: PRODUCT.md, DESIGN.md, .impeccable/design.json, apps/web/.impeccable/critique/2027-01-01T15-22-18Z__src-ui-transactions-addsheet-tsx.md write a specs"
 
-**Sources**: [PRODUCT.md](../../PRODUCT.md) (who it is for, "recording comes first"), [DESIGN.md](../../DESIGN.md) and [design.json](../../.impeccable/design.json) (visual system), and the [add-sheet design critique](../../apps/web/.impeccable/critique/2027-01-01T15-22-18Z__src-ui-transactions-addsheet-tsx.md) (21 of 40, 44 findings). `F1` to `F44` below are the finding numbers in that critique.
+**Sources**: [PRODUCT.md](../../PRODUCT.md) (who it is for, "recording comes first"), [DESIGN.md](../../DESIGN.md) and [design.json](../../.impeccable/design.json) (visual system), and the [add-sheet design critique](critique.md) (21 of 40, 44 findings). `F1` to `F44` below are the finding numbers in that critique.
 
 ## Clarifications
 
@@ -35,7 +35,7 @@ A person leaves a shop, opens Add, types the amount straight away on a number ke
 **Acceptance Scenarios**:
 
 1. **Given** a phone, **When** the person taps Add, **Then** the amount is focused and its keypad is open without a further tap.
-2. **Given** the amount is focused, **When** the keypad opens, **Then** it shows digits and the language's decimal mark, and the operators for sums are one tap away.
+2. **Given** the amount is focused, **When** the keypad opens, **Then** it shows digits, and the operators for sums and the app language's decimal mark are one tap away.
 3. **Given** past entries with categories, **When** the sheet opens, **Then** the 4 most recently used categories for that direction are offered as one-tap choices.
 4. **Given** the category control, **When** the person taps it, **Then** the list of categories opens.
 5. **Given** the category list, **When** it is shown, **Then** each category appears once, only the chosen one is marked as chosen, recently used ones come first, the rest are grouped, and "No category" is last.
@@ -82,6 +82,7 @@ Saving records the entry once, even when an attachment fails, and confirms what 
 2. **Given** an attachment that cannot be read, **When** the person saves, **Then** they are told in plain words and the sheet stays usable.
 3. **Given** a save that fails, **When** it fails, **Then** no new payee or tag is left behind.
 4. **Given** a successful save, **When** the confirmation appears, **Then** it names what was saved (kind, amount, and category or account), hides the amount in privacy mode, and covers no control of a sheet opened next.
+5. **Given** the transaction was saved but its file was not attached, **When** the person closes the sheet, **Then** they are told the transaction is saved and the file is not, and can close or keep editing.
 
 ---
 
@@ -162,6 +163,9 @@ The sheet is readable, reachable by keyboard and touch, and uses the same contro
 - Back is used while the discard question is already open: it keeps editing and discards nothing.
 - The page is reloaded or the tab closed with unsaved input: the browser's usual leave warning applies where the browser allows it. No draft is stored.
 - The app locks while the sheet is open: the unsaved entry is discarded without a question. This is the one exception to User Story 2.
+- After the app locks with an existing transaction open, one Back press may do nothing. This is accepted.
+- The Fold is switched from the desktop menu with unsaved input: the person is asked to discard first, and keeping the entry keeps the Fold.
+- The Fold is removed while the sheet is open: the entry is discarded, since there is nowhere to save it.
 - A recent category was deleted, or belongs to the other direction: it is not offered.
 - No past entries: no recent choices are shown and no empty space is left for them.
 - Typed category text is the full name of one category and part of another's: the full-name match is used.
@@ -192,9 +196,10 @@ The sheet is readable, reachable by keyboard and touch, and uses the same contro
 - **FR-010**: A typed payee or tag MUST be saved even if it was not picked from the list. (F5)
 - **FR-011**: While the sheet is open, tab changes MUST keep everything entered and the fact that it is unsaved. Expense and Income MUST each keep their own category. Save MUST record only what the visible tab shows. (F6)
 - **FR-012**: Every way of closing (Cancel, Escape, backdrop, Back button or gesture) MUST ask before discarding unsaved input, for new and edited entries alike. Locking the app is not a way of closing: it discards the entry, and nothing of it MUST be kept. (F7, F18)
-- **FR-013**: The discard question MUST speak of discarding changes and MUST focus "Keep editing" on every device. (F22, F40)
+- **FR-013**: The discard question MUST speak of discarding changes and MUST focus "Keep editing" on every device. When the transaction is already saved and only its file is not attached, closing MUST say that instead. (F22, F40)
 - **FR-014**: Closing MUST NOT leave a history step that does nothing. (F41)
 - **FR-015**: Cancel and other ways of closing MUST be unavailable while a save is in progress. (F34)
+- **FR-039**: An entry in progress belongs to the Fold it was opened in. Switching Fold with unsaved input MUST ask first, and an entry MUST NOT be saved into another Fold.
 
 #### Saving
 
@@ -220,7 +225,7 @@ The sheet is readable, reachable by keyboard and touch, and uses the same contro
 #### Starting out and shortcuts
 
 - **FR-028**: With no account, the sheet MUST offer to add one and to close. (F25)
-- **FR-029**: The browser app MUST open a new expense on the N key when no field is focused and no dialog is open, and list it in keyboard help. It MUST NOT change the desktop app's existing shortcuts. (F19)
+- **FR-029**: The browser app MUST open a new expense on the N key (the same physical key on non-Latin keyboard layouts) when no field is focused and no dialog is open, and list it in keyboard help. It MUST NOT change the desktop app's existing shortcuts. (F19)
 - **FR-030**: The place hint MUST state truthfully that the place is encrypted and syncs with the transaction. (F21)
 
 #### Accessibility and consistency

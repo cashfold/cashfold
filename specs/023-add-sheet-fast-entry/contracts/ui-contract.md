@@ -11,11 +11,14 @@ What tests and later work may rely on.
 | Cancel, Escape, backdrop, Back, leaving the screen | Clean: closes. Dirty: asks; focus on "Keep editing" |
 | Reload or tab close while dirty | Browser's leave warning |
 | Lock | Sheet and draft discarded, no question |
+| Saved, file not attached, then close | Says the transaction is saved; offers close or keep editing |
+| Switch Fold (desktop menu) | Clean: closes the sheet, then switches. Dirty: asks; switches only on discard. During a save: ignored |
+| Fold removed | Sheet and draft discarded |
 | Save in progress | Every close path ignored |
 
 ## Keys
 
-N opens a new expense only when: browser (not desktop), unlocked and not covered, no modifier, no input, textarea, select or editable element focused, no dialog open.
+N (matched by character, or by physical key on non-Latin layouts) opens a new expense only when: browser (not desktop), unlocked and not covered, no modifier, no input, textarea, select or editable element focused, no dialog open.
 
 ## Controls and accessible names
 
