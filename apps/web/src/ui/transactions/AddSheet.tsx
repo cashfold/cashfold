@@ -1,7 +1,7 @@
 'use client';
 
 import type { TransactionRow, TransferRow } from '@cashfold/core';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useI18n } from '../i18n/I18nProvider';
 import { Button, ConfirmDialog, Sheet, Tabs } from '../kit';
 import { useLedger } from '../ledger/LedgerProvider';
@@ -12,14 +12,15 @@ import { initialDraft, isDraftDirty, type EntryDraft, type EntryKind } from './d
 import type { ModeReport, PatchDraft } from './modes';
 import { TransactionMode } from './TransactionMode';
 import { TransferMode } from './TransferMode';
+import { useSheetGuard, type SheetEntry } from './useSheetGuard';
 
 const FORM_ID = 'add-sheet-form';
 
 /**
  * The one place a transaction or transfer is entered or edited (FR-007). Opens over any screen; amount focused, five fields, the rest under
- * "More details". Closing with unsaved input asks first (FR-011). The commands and payloads are those of the former forms (FR-048).
+ * "More details". Closing with unsaved input asks first, however it is closed (spec 023). The commands and payloads are those of the former forms (FR-048).
  */
-export function AddSheet({ request, existing, existingTransfer, onClose }: { request?: AddRequest | undefined; existing?: TransactionRow | undefined; existingTransfer?: TransferRow | undefined; onClose: () => void }) {
+export function AddSheet({ entry, request, existing, existingTransfer, onClosed }: { entry: SheetEntry; request?: AddRequest | undefined; existing?: TransactionRow | undefined; existingTransfer?: TransferRow | undefined; onClosed: () => void }) {
   const { t, locale } = useI18n();
   const ledger = useLedger();
   const status = useStatus();
@@ -42,29 +43,32 @@ export function AddSheet({ request, existing, existingTransfer, onClose }: { req
     setHeld((h) => h && { ...h, draft: { ...h.draft, ...(typeof change === 'function' ? change(h.draft) : change) } });
   }, []);
 
+  const guard = useSheetGuard({ entry, dirty, busy, asking: confirming, onAsk: setConfirming, onClosed });
   const report = useMemo<ModeReport>(
     () => ({
       busy: setBusy,
       rateMode: setRate,
-      done: (key) => { status.notify(key); onClose(); },
+      done: (key) => { status.notify(key); guard.close(); },
     }),
-    [status, onClose],
+    [status, guard],
   );
-  const requestClose = useCallback(() => {
-    if (dirty) setConfirming(true);
-    else onClose();
-  }, [dirty, onClose]);
+
+  // An entry belongs to the Fold it was opened in: if that one is gone, there is nowhere to save it (FR-039).
+  const foldGone = draft !== undefined && ledger.fold !== undefined && ledger.fold.id !== draft.foldId;
+  useEffect(() => {
+    if (foldGone) guard.close();
+  }, [foldGone, guard]);
 
   const noAccounts = ledger.basics !== undefined && ledger.basics.accounts.length === 0;
 
   return (
     <>
       <Sheet
-        open onClose={requestClose} size="md"
+        open onClose={guard.requestClose} size="md"
         title={editing ? t('ledger.add.edit') : t('ledger.add.title')}
         footer={noAccounts ? null : (
           <>
-            <Button plain type="button" onClick={requestClose}>{t('ledger.cancel')}</Button>
+            <Button plain type="button" onClick={guard.requestClose} disabled={busy}>{t('ledger.cancel')}</Button>
             <Button type="submit" form={FORM_ID} disabled={busy}>{rate ? t('ledger.rate.save') : t('ledger.add.save')}</Button>
           </>
         )}
@@ -85,7 +89,7 @@ export function AddSheet({ request, existing, existingTransfer, onClose }: { req
       </Sheet>
       <ConfirmDialog
         open={confirming} title={t('ledger.add.discard.title')} body={t('ledger.add.discard.body')} confirmLabel={t('ledger.add.discard.confirm')} cancelLabel={t('ledger.add.keepEditing')} destructive
-        onConfirm={() => { setConfirming(false); onClose(); }} onCancel={() => setConfirming(false)}
+        onConfirm={guard.discard} onCancel={guard.keep}
       />
     </>
   );

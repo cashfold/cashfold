@@ -1,4 +1,4 @@
-import type { Locator } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { addAccount, intoApp, openAdd } from './fixtures/add.js';
 import { expect, test } from './fixtures/index.js';
 import { go } from './fixtures/nav.js';
@@ -178,5 +178,122 @@ test.describe('@ux add sheet keeps what was typed', () => {
     await page.getByTestId('tx-row').getByRole('button', { name: /Kiosk/ }).first().click();
     await more(page.getByRole('dialog'));
     await expect(page.getByRole('dialog').getByRole('button', { name: 'Remove tag cash' })).toBeVisible();
+  });
+});
+
+test.describe('@ux add sheet asks before losing an entry', () => {
+  test.beforeEach(({ browserName }) => {
+    test.skip(browserName === 'webkit', 'OPFS access handles in workers are verified on Chromium and Firefox');
+    test.setTimeout(240_000);
+  });
+
+  const keep = (page: Page) => page.getByRole('button', { name: 'Keep editing' });
+  const discard = (page: Page) => page.getByRole('button', { name: 'Discard', exact: true });
+  const amount = (page: Page) => page.getByRole('dialog').getByLabel(/^Amount/);
+
+  async function ready(page: Page): Promise<void> {
+    await intoApp(page);
+    await addAccount(page, 'Everyday', '100.00');
+    await go(page, 'Overview');
+    await go(page, 'Transactions');
+  }
+
+  test('Back asks, Back again keeps editing, and a discarded or clean sheet leaves no dead step', async ({ page }) => {
+    await ready(page);
+    await openAdd(page);
+    await amount(page).fill('9');
+    await page.goBack();
+    await expect(page.getByText('Discard your changes?')).toBeVisible();
+    await expect(keep(page)).toBeFocused();
+    await page.goBack();
+    await expect(keep(page)).toHaveCount(0);
+    await expect(amount(page)).toHaveValue('9');
+    await expect(page).toHaveURL(/\/transactions\/\?new=expense/);
+
+    await page.goBack();
+    await discard(page).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page).toHaveURL(/\/transactions\/$/);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/overview\/$/);
+
+    await go(page, 'Transactions');
+    await openAdd(page);
+    await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.goBack();
+    await expect(page).toHaveURL(/\/overview\/$/);
+  });
+
+  test('guards an edit the same way, and survives a change of screen', async ({ page }) => {
+    await ready(page);
+    await openAdd(page);
+    await amount(page).fill('5.00');
+    await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    const edit = () => page.getByTestId('tx-row').getByRole('button').first().click();
+    await edit();
+    await expect(amount(page)).toHaveValue('5.00');
+    await page.goBack();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page).toHaveURL(/\/transactions\/$/);
+
+    await edit();
+    await amount(page).fill('6.00');
+    await page.goBack();
+    await expect(keep(page)).toBeVisible();
+    await keep(page).click();
+    await expect(amount(page)).toHaveValue('6.00');
+
+    // A navigation that is not a step back, as a menu shortcut makes one.
+    await page.evaluate(() => window.history.pushState(null, '', '/accounts/'));
+    await expect(keep(page)).toBeVisible();
+    await expect(page).toHaveURL(/\/transactions\/$/);
+    await discard(page).click();
+    await expect(page).toHaveURL(/\/accounts\/$/);
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+  });
+
+  test('closes a sheet opened from a link without leaving the app, and warns on reload while unsaved', async ({ page }) => {
+    await ready(page);
+    await page.evaluate(() => window.history.pushState(null, '', '/transactions/?new=expense'));
+    await expect(amount(page)).toBeVisible();
+    await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page).toHaveURL(/\/transactions\/$/);
+
+    await openAdd(page);
+    await amount(page).fill('9');
+    const warned = new Promise<string>((resolve) => page.once('dialog', (d) => { resolve(d.type()); void d.dismiss(); }));
+    void page.evaluate(() => window.location.reload()).catch(() => undefined);
+    expect(await warned).toBe('beforeunload');
+    await expect(amount(page)).toHaveValue('9');
+  });
+
+  test('discards the entry on lock without a question', async ({ page, context }) => {
+    await ready(page);
+    await openAdd(page);
+    await amount(page).fill('9');
+    const other = await context.newPage();
+    await other.goto('/');
+    await other.getByRole('button', { name: 'Lock' }).click();
+    await page.bringToFront();
+    await expect(page.getByRole('dialog')).toHaveCount(0, { timeout: 30_000 });
+    await expect(page).not.toHaveURL(/new=/);
+  });
+
+  test.describe('on a touch phone', () => {
+    test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+    test('focuses Keep editing', async ({ page, browserName }) => {
+      test.skip(browserName !== 'chromium', 'touch emulation');
+      await intoApp(page);
+      await addAccount(page, 'Everyday', '100.00');
+      expect(await page.evaluate(() => matchMedia('(pointer: coarse)').matches)).toBe(true);
+      await openAdd(page);
+      await amount(page).fill('9');
+      await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).tap();
+      await expect(keep(page)).toBeFocused();
+    });
   });
 });

@@ -18,7 +18,6 @@ import { RowActionsMenu } from '../ledger/RowActionsMenu';
 import { transactionActions, transferActions } from './row-actions';
 import { useAddSheet } from '../shell/add-context';
 import { useStatus } from '../shell/StatusProvider';
-import { AddSheet } from './AddSheet';
 import { ScheduleInboxBanner } from './ScheduleInboxBanner';
 import { groupByDay, type DayGroup as DayGroupData, type DayRow } from './day-groups';
 import { useWindowedBlock } from './useWindowedRows';
@@ -46,7 +45,7 @@ function TransactionsBody() {
   const router = useRouter();
   const pathname = usePathname();
   const params = useSearchParams();
-  const { openAdd } = useAddSheet();
+  const { openAdd, openEdit } = useAddSheet();
   const basics = ledger.basics!;
   const filters = useMemo(() => filtersFromQuery(new URLSearchParams(params.toString())), [params]);
   const [text, setText] = useState(filters.text);
@@ -62,9 +61,7 @@ function TransactionsBody() {
   const [showDeleted, setShowDeleted] = useState(false);
   const [transfers, setTransfers] = useState<TransferRow[]>([]);
   const [deletedTransfers, setDeletedTransfers] = useState<RecentlyDeletedTransfer[]>([]);
-  const [editingTransfer, setEditingTransfer] = useState<TransferRow | undefined>();
   const [removingTransfer, setRemovingTransfer] = useState<TransferRow | undefined>();
-  const [editing, setEditing] = useState<TransactionRow | undefined>();
   const [removing, setRemoving] = useState<TransactionRow | undefined>();
   const [panel, setPanel] = useState(false);
   const [message, setMessage] = useState<string | undefined>();
@@ -323,7 +320,7 @@ function TransactionsBody() {
             <DayGroup
               key={group.date} group={group} eager={index < EAGER_GROUPS} currency={currencyByDate.get(group.date as number) ?? basics.baseCurrency ?? 'USD'}
               renderEntry={(entry) => entry.tx
-                ? <Row key={entry.id} row={entry.tx} title={titleOf(entry.tx)} onEdit={() => setEditing(entry.tx)} onPin={() => void togglePin(entry.tx!)} onDelete={() => setRemoving(entry.tx)} />
+                ? <Row key={entry.id} row={entry.tx} title={titleOf(entry.tx)} onEdit={() => openEdit({ existing: entry.tx! })} onPin={() => void togglePin(entry.tx!)} onDelete={() => setRemoving(entry.tx)} />
                 : <TransferItem key={entry.id} x={entry.xf!} title={transferTitle(entry.xf!)} />}
             />
           ))}
@@ -336,8 +333,6 @@ function TransactionsBody() {
 
       <FiltersPanel open={panel} onClose={() => setPanel(false)} filters={filters} invalid={'error' in filter} onApply={(f) => { apply(f); setPanel(false); }} />
 
-      {editing ? <AddSheet key={editing.id} existing={editing} onClose={() => setEditing(undefined)} /> : null}
-      {editingTransfer ? <AddSheet key={editingTransfer.id} existingTransfer={editingTransfer} onClose={() => setEditingTransfer(undefined)} /> : null}
       <ConfirmDialog
         open={removingTransfer !== undefined} destructive title={t('ledger.xfer.delete.title')} body={removingTransfer ? `${transferTitle(removingTransfer)} — ${t('ledger.xfer.delete.consequence')}` : undefined}
         confirmLabel={t('ledger.xfer.delete.confirm')} cancelLabel={t('ledger.cancel')} onConfirm={() => void confirmRemoveTransfer()} onCancel={() => setRemovingTransfer(undefined)}
@@ -353,12 +348,12 @@ function TransactionsBody() {
   function TransferItem({ x, title }: { x: TransferRow; title: string }) {
     const from = accountsById.get(x.fromAccountId);
     const to = accountsById.get(x.toAccountId);
-    const actions = transferActions({ labels: { edit: t('ledger.edit'), remove: t('ledger.delete') }, edit: () => setEditingTransfer(x), remove: () => setRemovingTransfer(x) });
+    const actions = transferActions({ labels: { edit: t('ledger.edit'), remove: t('ledger.delete') }, edit: () => openEdit({ existingTransfer: x }), remove: () => setRemovingTransfer(x) });
     const onContextMenu = useRowContextMenu(actions);
     return (
       <li className="flex items-center gap-3 p-3" data-testid="xfer-row" onContextMenu={onContextMenu}>
         <span aria-hidden="true" className="grid size-9 shrink-0 place-items-center rounded-full bg-zinc-200 text-zinc-700 dark:bg-zinc-700 dark:text-zinc-200"><ArrowsRightLeftIcon className="size-5" /></span>
-        <RowButton onClick={() => setEditingTransfer(x)} className="flex-1">
+        <RowButton onClick={() => openEdit({ existingTransfer: x })} className="flex-1">
           <span className="flex flex-wrap items-center gap-x-2">
             <span className="truncate font-medium">{title}</span>
             <Badge>{t('ledger.list.transfer')}</Badge>

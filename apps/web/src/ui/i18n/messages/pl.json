@@ -1195,7 +1195,7 @@
   "ledger.add.more": "Więcej szczegółów",
   "ledger.add.moreSummary": "Odbiorca, tagi, notatka, załącznik i więcej",
   "ledger.add.save": "Zapisz",
-  "ledger.add.discard.title": "Odrzucić tę transakcję?",
+  "ledger.add.discard.title": "Odrzucić zmiany?",
   "ledger.add.discard.body": "To, co wpisano, nie zostało zapisane.",
   "ledger.add.discard.confirm": "Odrzuć",
   "ledger.add.keepEditing": "Kontynuuj edycję",

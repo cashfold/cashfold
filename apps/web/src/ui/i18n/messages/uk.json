@@ -1195,7 +1195,7 @@
   "ledger.add.more": "Більше подробиць",
   "ledger.add.moreSummary": "Одержувач, теги, примітка, вкладення тощо",
   "ledger.add.save": "Зберегти",
-  "ledger.add.discard.title": "Відхилити цю транзакцію?",
+  "ledger.add.discard.title": "Відкинути зміни?",
   "ledger.add.discard.body": "Те, що ви ввели, не збережено.",
   "ledger.add.discard.confirm": "Відхилити",
   "ledger.add.keepEditing": "Продовжити редагування",

@@ -1172,7 +1172,7 @@
   "ledger.add.more": "More details",
   "ledger.add.moreSummary": "Payee, tags, note, attachment and more",
   "ledger.add.save": "Save",
-  "ledger.add.discard.title": "Discard this transaction?",
+  "ledger.add.discard.title": "Discard your changes?",
   "ledger.add.discard.body": "What you entered has not been saved.",
   "ledger.add.discard.confirm": "Discard",
   "ledger.add.keepEditing": "Keep editing",

@@ -10,6 +10,7 @@ import { ArrowsRightLeftIcon, AuthLayout, BanknotesIcon, InformationCircleIcon, 
   Sidebar, SidebarBody, SidebarFooter, SidebarHeader, SidebarItem, SidebarLabel, SidebarLayout, SidebarSection, Badge } from '../kit';
 import { SyncIndicator } from '../sync/SyncIndicator';
 import { AddSheetHost } from '../transactions/AddSheetHost';
+import { withoutSheetParams } from '../transactions/useSheetGuard';
 import { useScheduleInbox } from '../transactions/useScheduleInbox';
 import { useAddSheet } from './add-context';
 import { Topbar } from './Topbar';
@@ -192,6 +193,17 @@ function PlainShell({ children }: { children: ReactNode }) {
 
 export function AppShell({ children }: { children: ReactNode }) {
   const core = useCore();
+  // Locking discards an open add sheet with its draft, so the address stops asking for one. Never before the first unlock: a `?new=` link still opens.
+  const wasUnlocked = useRef(false);
+  useEffect(() => {
+    if (core.phase === 'unlocked') {
+      wasUnlocked.current = true;
+      return;
+    }
+    if (!wasUnlocked.current) return;
+    wasUnlocked.current = false;
+    if (new URLSearchParams(window.location.search).has('new')) window.history.replaceState(null, '', withoutSheetParams(window.location.href));
+  }, [core.phase]);
   return (
     <>
       <SkipLink />
