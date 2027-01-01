@@ -9,6 +9,7 @@ rules:
     # Listed by file, not disabled, so a new workflow that uses `./` is reported and gets decided on. Revisit when actionlint and Dependabot
     # handle `$/`: then `zizmor --fix=safe` rewrites these in one step and this entry goes away.
     ignore:
+      - bench.yml
       - ci.yml
       - flaky.yml
       - knip.yml
