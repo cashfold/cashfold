@@ -47,7 +47,7 @@ export function Listbox<T>({
         <Headless.ListboxSelectedOption
           as="span"
           options={options}
-          placeholder={placeholder && <span className="block truncate text-zinc-600">{placeholder}</span>}
+          placeholder={placeholder && <span className="block truncate text-zinc-600 dark:text-zinc-400">{placeholder}</span>}
           className={clsx([
             // Basic layout
             'relative block w-full appearance-none rounded-lg py-[calc(--spacing(2.5)-1px)] sm:py-[calc(--spacing(1.5)-1px)]',
@@ -56,7 +56,7 @@ export function Listbox<T>({
             // Horizontal padding
             'pe-[calc(--spacing(7)-1px)] ps-[calc(--spacing(3.5)-1px)] sm:ps-[calc(--spacing(3)-1px)]',
             // Typography
-            'text-start text-base/6 text-zinc-950 placeholder:text-zinc-600 sm:text-sm/6 dark:text-white forced-colors:text-[CanvasText]',
+            'text-start text-base/6 text-zinc-950 placeholder:text-zinc-600 dark:placeholder:text-zinc-400 sm:text-sm/6 dark:text-white forced-colors:text-[CanvasText]',
             // Border
             'border border-zinc-950/10 group-data-active:border-zinc-950/20 group-data-hover:border-zinc-950/20 dark:border-white/10 dark:group-data-active:border-white/20 dark:group-data-hover:border-white/20',
             // Background color

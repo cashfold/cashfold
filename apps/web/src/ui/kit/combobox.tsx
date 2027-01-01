@@ -89,7 +89,7 @@ export function Combobox<T>({
             // Horizontal padding
             'pe-[calc(--spacing(10)-1px)] ps-[calc(--spacing(3.5)-1px)] sm:pe-[calc(--spacing(9)-1px)] sm:ps-[calc(--spacing(3)-1px)]',
             // Typography
-            'text-base/6 text-zinc-950 placeholder:text-zinc-600 sm:text-sm/6 dark:text-white',
+            'text-base/6 text-zinc-950 placeholder:text-zinc-600 dark:placeholder:text-zinc-400 sm:text-sm/6 dark:text-white',
             // Border
             'border border-zinc-950/10 data-hover:border-zinc-950/20 dark:border-white/10 dark:data-hover:border-white/20',
             // Background color
@@ -105,6 +105,7 @@ export function Combobox<T>({
           ])}
         />
         <Headless.ComboboxButton aria-label={toggleLabel} className="group absolute inset-y-0 end-0 flex items-center px-2">
+          <span aria-hidden="true" className="absolute -inset-x-1 inset-y-0 pointer-fine:hidden" />
           <svg
             className="size-5 stroke-zinc-500 group-data-disabled:stroke-zinc-600 group-data-hover:stroke-zinc-700 sm:size-4 dark:stroke-zinc-400 dark:group-data-hover:stroke-zinc-300 forced-colors:stroke-[CanvasText]"
             viewBox="0 0 16 16"

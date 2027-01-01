@@ -676,3 +676,68 @@ test.describe('@ux add sheet from anywhere', () => {
     await expect(dialog(page).getByLabel('Note')).toHaveValue('nn');
   });
 });
+
+test.describe('@ux add sheet for everyone', () => {
+  test.beforeEach(({ browserName }) => {
+    test.skip(browserName === 'webkit', 'OPFS access handles in workers are verified on Chromium and Firefox');
+  });
+  test.use({ hasTouch: true, viewport: { width: 390, height: 780 }, colorScheme: 'dark' });
+
+  /** A finger 21px above and below the middle, and to either side, still lands on the control. */
+  const targetIs44 = (control: Locator) => control.evaluate((el) => {
+    el.scrollIntoView({ block: 'center' });
+    const box = el.getBoundingClientRect();
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    return [[x, y - 21], [x, y + 21], [x - 21, y], [x + 21, y]].every(([px, py]) => el.contains(document.elementFromPoint(px!, py!)));
+  });
+
+  /** The contrast of a field's placeholder against the first opaque colour behind it, worked out from the computed styles. */
+  const placeholderContrast = (field: Locator) => field.evaluate((el) => {
+    const canvas = document.createElement('canvas').getContext('2d', { willReadFrequently: true })!;
+    const paint = (colours: string[]) => {
+      canvas.clearRect(0, 0, 1, 1);
+      for (const colour of colours) {
+        canvas.fillStyle = colour;
+        canvas.fillRect(0, 0, 1, 1);
+      }
+      return [...canvas.getImageData(0, 0, 1, 1).data].slice(0, 3).map((c) => (c / 255 <= 0.04045 ? c / 255 / 12.92 : ((c / 255 + 0.055) / 1.055) ** 2.4));
+    };
+    const behind: string[] = [];
+    for (let node: Element | null = el; node; node = node.parentElement) behind.unshift(getComputedStyle(node).backgroundColor);
+    const light = (rgb: number[]) => 0.2126 * rgb[0]! + 0.7152 * rgb[1]! + 0.0722 * rgb[2]!;
+    const [a, b] = [light(paint(behind)), light(paint([...behind, getComputedStyle(el, '::placeholder').color]))];
+    return (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
+  });
+
+  test('has readable placeholders, large targets, tabs that own their panel and a footer in reading order', async ({ page, expectNoA11yViolations }) => {
+    test.setTimeout(240_000);
+    await intoApp(page);
+    await addAccount(page, 'Everyday', '100.00');
+    await go(page, 'Transactions');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.waitForFunction(() => document.querySelector('[data-leave],[data-closed]') === null);
+    const sheet = await openAdd(page);
+
+    expect(await placeholderContrast(sheet.getByLabel('Category', { exact: true }))).toBeGreaterThanOrEqual(4.5);
+
+    const tab = page.getByRole('tab', { name: 'Expense' });
+    await expect(page.getByRole('tabpanel', { name: 'Expense' }).getByLabel(/^Amount/)).toBeVisible();
+    await tab.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(page.getByRole('tab', { name: 'Income' })).toBeFocused();
+    await page.keyboard.press('ArrowLeft');
+    await expect(tab).toBeFocused();
+
+    await sheet.getByRole('button', { name: 'More details' }).click();
+    const controls = { tab, list: sheet.getByRole('button', { name: 'Show options' }).first(), attach: sheet.getByRole('button', { name: /^Attach a file/ }) };
+    for (const [name, control] of Object.entries(controls)) expect(await targetIs44(control), name).toBe(true);
+    await expectNoA11yViolations();
+
+    const cancel = sheet.getByRole('button', { name: 'Cancel' });
+    const save = sheet.getByRole('button', { name: 'Save', exact: true });
+    expect((await cancel.boundingBox())!.y).toBeLessThan((await save.boundingBox())!.y);
+    await cancel.focus();
+    await page.keyboard.press('Tab');
+    await expect(save).toBeFocused();
+  });
+});

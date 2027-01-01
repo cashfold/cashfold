@@ -1184,7 +1184,7 @@
   "ledger.add.title": "Add transaction",
   "ledger.add.edit": "Edit transaction",
   "ledger.add.more": "More details",
-  "ledger.add.moreSummary": "Payee, tags, note, attachment and more",
+  "ledger.add.moreSummary": "Payee, tags, note and more",
   "ledger.add.save": "Save",
   "ledger.add.discard.title": "Discard your changes?",
   "ledger.add.discard.body": "What you entered has not been saved.",

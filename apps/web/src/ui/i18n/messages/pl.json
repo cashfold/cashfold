@@ -1207,7 +1207,7 @@
   "ledger.add.title": "Dodaj transakcję",
   "ledger.add.edit": "Edytuj transakcję",
   "ledger.add.more": "Więcej szczegółów",
-  "ledger.add.moreSummary": "Odbiorca, tagi, notatka, załącznik i więcej",
+  "ledger.add.moreSummary": "Odbiorca, tagi, notatka i więcej",
   "ledger.add.save": "Zapisz",
   "ledger.add.discard.title": "Odrzucić zmiany?",
   "ledger.add.discard.body": "To, co wpisano, nie zostało zapisane.",

@@ -1,7 +1,7 @@
 'use client';
 
 import type { TransactionRow } from '@cashfold/core';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useCore } from '../core/CoreProvider';
 
 import type { Translate } from '../i18n/i18n';
@@ -39,6 +39,7 @@ export function AttachmentField({ existing, choice, onChange }: { existing?: Tra
   const [error, setError] = useState<string | undefined>();
   const [opening, setOpening] = useState(false);
   const current = existing?.attachment ?? undefined;
+  const input = useRef<HTMLInputElement>(null);
 
   async function open() {
     if (existing === undefined || ledger.fold === undefined) return;
@@ -61,7 +62,7 @@ export function AttachmentField({ existing, choice, onChange }: { existing?: Tra
 
   return (
     <fieldset className="mt-4">
-      <legend className="font-medium">{t('ledger.attachment.title')}</legend>
+      <legend className="text-base/6 font-medium sm:text-sm/6">{t('ledger.attachment.title')}</legend>
       {current !== undefined && !choice.remove && choice.file === undefined ? (
         <p className="mt-1 flex flex-wrap items-center gap-3" data-testid="attachment-current">
           <span dir="auto">{current.name} <span className="text-muted">({sizeText(current.size, locale, t)})</span></span>
@@ -76,16 +77,17 @@ export function AttachmentField({ existing, choice, onChange }: { existing?: Tra
         </p>
       ) : null}
       <div className="mt-2">
-        <label htmlFor="attachment-file" className="block text-sm text-muted">{current === undefined ? t('ledger.attachment.add') : t('ledger.attachment.replace')}</label>
-        <input id="attachment-file" type="file" className="mt-1 block w-full max-w-full" onChange={(e) => pick(e.target.files?.[0])} />
+        {/* The browser's own file control is in the browser's language and is a small target: a kit button opens it. */}
+        <input ref={input} id="attachment-file" type="file" hidden onChange={(e) => { pick(e.target.files?.[0]); e.target.value = ''; }} />
+        <Button outline type="button" onClick={() => input.current?.click()}>{current === undefined ? t('ledger.attachment.add') : t('ledger.attachment.replace')}</Button>
       </div>
       {choice.file !== undefined ? (
-        <p className="mt-1 flex flex-wrap items-center gap-3 text-sm">
+        <p className="mt-1 flex flex-wrap items-center gap-3 text-base/6 sm:text-sm/6">
           <span dir="auto" data-testid="attachment-chosen">{choice.file.name}</span>
           <Button outline type="button" aria-label={t('ledger.attachment.remove.label', { name: choice.file.name })} onClick={() => onChange({ file: undefined, remove: choice.remove })}>{t('ledger.attachment.remove')}</Button>
         </p>
       ) : null}
-      <p className="mt-1 text-sm text-muted">{t('ledger.attachment.hint', { mb: MAX_ATTACHMENT_MB })}</p>
+      <p className="mt-1 text-base/6 text-muted sm:text-sm/6">{t('ledger.attachment.hint', { mb: MAX_ATTACHMENT_MB })}</p>
       {error ? <p role="alert" className="mt-1 text-danger">{error}</p> : null}
     </fieldset>
   );

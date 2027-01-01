@@ -140,15 +140,19 @@ export function AddSheet({ entry, request, existing, existingTransfer, onClosed 
         {ledger.basics === undefined || draft === undefined ? <p role="status">{t('loading')}</p> : noAccounts ? (
           <p>{t('ledger.tx.noAccounts')}</p>
         ) : (
-          <div className="space-y-4">
-            {editing || rate || draft.savedId !== undefined ? null : (
-              <Tabs value={draft.kind} onChange={(v) => patch({ kind: v as EntryKind })} label={t('ledger.add.kind.label')}
-                items={(['expense', 'income', 'transfer'] as const).map((k) => ({ value: k, label: t(`ledger.add.kind.${k}`) }))} />
-            )}
-            {draft.kind === 'transfer'
+          (() => {
+            const form = draft.kind === 'transfer'
               ? <TransferMode formId={FORM_ID} takeFocus={takeFocus} existing={existingTransfer} draft={draft} patch={patch} report={report} onAddAccount={addAccount} />
-              : <TransactionMode formId={FORM_ID} takeFocus={takeFocus} existing={existing} draft={draft} patch={patch} report={report} />}
-          </div>
+              : <TransactionMode formId={FORM_ID} takeFocus={takeFocus} existing={existing} draft={draft} patch={patch} report={report} />;
+            // Each tab controls the panel that holds the form. An existing record keeps its kind; on the rate step and after a save whose file
+            // failed the list is only hidden, so the form under it stays as it is.
+            return editing ? form : (
+              <Tabs value={draft.kind} onChange={(v) => patch({ kind: v as EntryKind })} label={t('ledger.add.kind.label')} listHidden={rate || draft.savedId !== undefined}
+                items={(['expense', 'income', 'transfer'] as const).map((k) => ({ value: k, label: t(`ledger.add.kind.${k}`) }))}>
+                {form}
+              </Tabs>
+            );
+          })()
         )}
       </Sheet>
       <ConfirmDialog

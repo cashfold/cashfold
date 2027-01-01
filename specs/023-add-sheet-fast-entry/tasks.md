@@ -139,13 +139,13 @@ description: "Task list for fast and safe entry in the add sheet"
 
 **Independent test**: both themes, touch and keyboard only, in English, Ukrainian and Polish.
 
-- [ ] T054 [US7] Add Playwright assertions to `e2e/ux-add.spec.ts`: dark theme placeholders reach 4.5:1 (compute from styles, axe missed this); tabs, list buttons, switches and the attachment button are at least 44x44 on touch; keyboard focus in a phone footer follows visual order; "More details" does not truncate in `uk` and `pl`
-- [ ] T055 [P] [US7] Add `dark:placeholder:text-zinc-400` in `UI/kit/input.tsx`, `combobox.tsx`, `listbox.tsx` and `textarea.tsx` (FR-031)
-- [ ] T056 [US7] Give tabs and the combobox open button a 44px hit area on coarse pointers with `TouchTarget` from `UI/kit/button.tsx`, in `UI/kit/tabs.tsx`, `UI/kit/combobox.tsx` and `UI/kit/switch.tsx` (FR-032)
-- [ ] T057 [P] [US7] In `UI/transactions/AddSheet.tsx` pass the form as `children` of `Tabs` so each tab controls a panel (no tabs when editing or on the rate step) (FR-033) Panels remount the form on each tab change: check that focus stays on the selected tab (FR-007).
-- [ ] T058 [P] [US7] In `UI/kit/dialog.tsx` `DialogActions` stack in document order below `sm` (`flex-col`), so Save is last; check screenshots of confirm dialogs and `e2e/ux-responsive.spec.ts` (research R11)
-- [ ] T059 [US7] In `UI/kit/disclosure.tsx` stack summary under title below `sm` without truncation, and shorten `ledger.add.moreSummary` in the three catalogues
-- [ ] T060 [US7] In `UI/ledger/AttachmentField.tsx` hide the file input, open it from a kit outline button, show the chosen file name, and use the app's text sizes; even out text sizes in `UI/transactions/AmountInput.tsx` per DESIGN.md (FR-034)
+- [X] T054 [US7] Add Playwright assertions to `e2e/ux-add.spec.ts`: dark theme placeholders reach 4.5:1 (compute from styles, axe missed this); tabs, list buttons, switches and the attachment button are at least 44x44 on touch; keyboard focus in a phone footer follows visual order; "More details" does not truncate in `uk` and `pl`
+- [X] T055 [P] [US7] Add `dark:placeholder:text-zinc-400` in `UI/kit/input.tsx`, `combobox.tsx`, `listbox.tsx` and `textarea.tsx` (FR-031)
+- [X] T056 [US7] Give tabs and the combobox open button a 44px hit area on coarse pointers with `TouchTarget` from `UI/kit/button.tsx`, in `UI/kit/tabs.tsx`, `UI/kit/combobox.tsx` and `UI/kit/switch.tsx` (FR-032)
+- [X] T057 [P] [US7] In `UI/transactions/AddSheet.tsx` pass the form as `children` of `Tabs` so each tab controls a panel (no tabs when editing or on the rate step) (FR-033) Panels remount the form on each tab change: check that focus stays on the selected tab (FR-007).
+- [X] T058 [P] [US7] In `UI/kit/dialog.tsx` `DialogActions` stack in document order below `sm` (`flex-col`), so Save is last; check screenshots of confirm dialogs and `e2e/ux-responsive.spec.ts` (research R11)
+- [X] T059 [US7] In `UI/kit/disclosure.tsx` stack summary under title below `sm` without truncation, and shorten `ledger.add.moreSummary` in the three catalogues
+- [X] T060 [US7] In `UI/ledger/AttachmentField.tsx` hide the file input, open it from a kit outline button, show the chosen file name, and use the app's text sizes; even out text sizes in `UI/transactions/AmountInput.tsx` per DESIGN.md (FR-034)
 
 ## Phase 10: Polish and cross-cutting
 

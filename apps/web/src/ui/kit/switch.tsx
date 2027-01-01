@@ -111,6 +111,7 @@ export function Switch({
           'group-data-checked:group-data-disabled:bg-white group-data-checked:group-data-disabled:shadow-sm group-data-checked:group-data-disabled:ring-black/5'
         )}
       />
+      <span aria-hidden="true" className="absolute -inset-x-0.5 -inset-y-2.5 pointer-fine:hidden" />
     </Headless.Switch>
   )
 }

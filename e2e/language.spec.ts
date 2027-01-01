@@ -85,10 +85,17 @@ test.describe('@language', () => {
         const words = TEXT[language];
         await page.goto('/sign-up/');
         await signUp(page, words.starterFold);
+        await go(page, 'Accounts');
+        await page.locator('main h1').locator('xpath=..').getByRole('button').last().click();
+        await page.getByRole('dialog').getByLabel(words.name, { exact: true }).fill('Everyday');
+        await page.getByRole('dialog').getByRole('button', { name: words.createAccount, exact: true }).click();
+        await expect(page.getByRole('dialog')).toHaveCount(0);
         await page.setViewportSize({ width: 390, height: 640 });
         await go(page, 'Transactions');
         await page.getByRole('button', { name: words.add, exact: true }).first().click();
-        await page.getByRole('dialog').waitFor({ state: 'attached' });
+        const more = page.getByRole('dialog').locator('button[aria-controls][aria-expanded="false"]').filter({ has: page.locator('span span') });
+        await expect(more).toHaveCount(1);
+        expect(await more.locator('span').evaluateAll((spans) => spans.filter((s) => s.scrollWidth > s.clientWidth && getComputedStyle(s).overflow === 'hidden').length), 'the summary is whole').toBe(0);
         await noSideways(page, `the add sheet in ${language}`);
       });
 
