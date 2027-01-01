@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.14.2](https://github.com/cashfold/cashfold/compare/v0.14.1...v0.14.2) (2027-01-01)
+
+
+### Bug Fixes
+
+* **deps:** update dependencies, patch advisories and repair CI ([#137](https://github.com/cashfold/cashfold/issues/137)) ([6e52582](https://github.com/cashfold/cashfold/commit/6e525829733d814b5f1da74e38245c899a440b0d))
+
 ## [0.14.1](https://github.com/cashfold/cashfold/compare/v0.14.0...v0.14.1) (2026-11-04)
 
 
