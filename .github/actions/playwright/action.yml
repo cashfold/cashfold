@@ -1,5 +1,5 @@
 name: Install a Playwright browser
-description: The browser and its system packages, retried because the Ubuntu mirrors time out now and then. Call it after ./.github/actions/setup.
+description: The browser and its system packages, retried because the Ubuntu mirrors time out now and then. Needs pnpm and the installed dependencies.
 
 inputs:
   browser:
