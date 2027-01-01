@@ -1,0 +1,483 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2027-01-01T15:07:48+00:00",
+  "title": "Design System: Cashfold",
+  "extensions": {
+    "colorMeta": {
+      "envelope-emerald": {
+        "role": "primary",
+        "displayName": "Envelope Emerald",
+        "canonical": "#047857",
+        "tonalRamp": [
+          "#093428",
+          "#046d4f",
+          "#059e73",
+          "#07d99d",
+          "#30f8bf",
+          "#75fad4",
+          "#bef4e4",
+          "#e9fbf6"
+        ]
+      },
+      "emerald-focus": {
+        "role": "primary",
+        "displayName": "Emerald Focus",
+        "canonical": "#059669",
+        "tonalRamp": [
+          "#093427",
+          "#046d4c",
+          "#059e6f",
+          "#07d998",
+          "#30f8ba",
+          "#75fad1",
+          "#bef4e3",
+          "#e9fbf6"
+        ]
+      },
+      "emerald-night": {
+        "role": "primary",
+        "displayName": "Emerald Night",
+        "canonical": "#10b981",
+        "tonalRamp": [
+          "#0b3225",
+          "#096748",
+          "#0d9669",
+          "#12cf90",
+          "#3aeeb2",
+          "#7cf4cc",
+          "#c1f1e1",
+          "#eafaf5"
+        ]
+      },
+      "emerald-night-text": {
+        "role": "primary",
+        "displayName": "Emerald Night Text",
+        "canonical": "#34d399",
+        "tonalRamp": [
+          "#102d23",
+          "#145c42",
+          "#1d8660",
+          "#28b884",
+          "#4fd9a7",
+          "#8ae6c4",
+          "#c6ebde",
+          "#ecf8f4"
+        ]
+      },
+      "page": {
+        "role": "neutral",
+        "displayName": "Page",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#1f1f1f",
+          "#383838",
+          "#525252",
+          "#707070",
+          "#949494",
+          "#b8b8b8",
+          "#d9d9d9",
+          "#f2f2f2"
+        ]
+      },
+      "desk": {
+        "role": "neutral",
+        "displayName": "Desk",
+        "canonical": "#f4f4f5",
+        "tonalRamp": [
+          "#1e1e20",
+          "#35353b",
+          "#4e4e55",
+          "#6b6b76",
+          "#8f8f99",
+          "#b4b4bb",
+          "#d7d7da",
+          "#f2f2f3"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#09090b",
+        "tonalRamp": [
+          "#1c1c21",
+          "#32323e",
+          "#49495a",
+          "#65657b",
+          "#89899f",
+          "#b0b0bf",
+          "#d6d6dc",
+          "#f1f1f3"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Muted Ink",
+        "canonical": "#52525b",
+        "tonalRamp": [
+          "#1d1d20",
+          "#35353b",
+          "#4d4d56",
+          "#6a6a76",
+          "#8e8e99",
+          "#b4b4bb",
+          "#d7d7da",
+          "#f2f2f3"
+        ]
+      },
+      "night-page": {
+        "role": "neutral",
+        "displayName": "Night Page",
+        "canonical": "#18181b",
+        "tonalRamp": [
+          "#1d1d20",
+          "#35353b",
+          "#4d4d56",
+          "#6a6a77",
+          "#8e8e9a",
+          "#b3b3bc",
+          "#d7d7da",
+          "#f2f2f3"
+        ]
+      },
+      "night-desk": {
+        "role": "neutral",
+        "displayName": "Night Desk",
+        "canonical": "#09090b",
+        "tonalRamp": [
+          "#1c1c21",
+          "#32323e",
+          "#49495a",
+          "#65657b",
+          "#89899f",
+          "#b0b0bf",
+          "#d6d6dc",
+          "#f1f1f3"
+        ]
+      },
+      "night-ink": {
+        "role": "neutral",
+        "displayName": "Night Ink",
+        "canonical": "#fafafa",
+        "tonalRamp": [
+          "#1f1f1f",
+          "#383838",
+          "#525252",
+          "#707070",
+          "#949494",
+          "#b8b8b8",
+          "#d9d9d9",
+          "#f2f2f2"
+        ]
+      },
+      "night-ink-muted": {
+        "role": "neutral",
+        "displayName": "Night Muted Ink",
+        "canonical": "#a1a1aa",
+        "tonalRamp": [
+          "#1d1d20",
+          "#35353b",
+          "#4d4d56",
+          "#6b6b76",
+          "#8f8f99",
+          "#b4b4bb",
+          "#d7d7da",
+          "#f2f2f3"
+        ]
+      },
+      "gain-green": {
+        "role": "success",
+        "displayName": "Gain Green",
+        "canonical": "#146c2e",
+        "tonalRamp": [
+          "#0f2e18",
+          "#125f28",
+          "#198a3b",
+          "#23bd51",
+          "#4ade76",
+          "#87e9a4",
+          "#c5ecd1",
+          "#ecf9f0"
+        ]
+      },
+      "loss-red": {
+        "role": "danger",
+        "displayName": "Loss Red",
+        "canonical": "#b3261e",
+        "tonalRamp": [
+          "#2f100e",
+          "#601410",
+          "#8c1e17",
+          "#c02920",
+          "#e05048",
+          "#eb8a85",
+          "#edc6c4",
+          "#f9eceb"
+        ]
+      },
+      "caution-amber": {
+        "role": "warning",
+        "displayName": "Caution Amber",
+        "canonical": "#8a5100",
+        "tonalRamp": [
+          "#362308",
+          "#704200",
+          "#a36000",
+          "#e08400",
+          "#ffa729",
+          "#ffc470",
+          "#f5debc",
+          "#fcf4e9"
+        ]
+      },
+      "night-gain-green": {
+        "role": "success",
+        "displayName": "Night Gain Green",
+        "canonical": "#7ddc96",
+        "tonalRamp": [
+          "#112c18",
+          "#185829",
+          "#23813b",
+          "#30b152",
+          "#56d277",
+          "#8ee1a4",
+          "#c8e9d1",
+          "#edf8f0"
+        ]
+      },
+      "night-loss-red": {
+        "role": "danger",
+        "displayName": "Night Loss Red",
+        "canonical": "#ffb4ab",
+        "tonalRamp": [
+          "#360d08",
+          "#700c00",
+          "#a31100",
+          "#e01800",
+          "#ff4029",
+          "#ff8070",
+          "#f5c2bc",
+          "#fcebe9"
+        ]
+      },
+      "night-caution-amber": {
+        "role": "warning",
+        "displayName": "Night Caution Amber",
+        "canonical": "#ffc266",
+        "tonalRamp": [
+          "#362308",
+          "#704300",
+          "#a36200",
+          "#e08700",
+          "#ffaa29",
+          "#ffc670",
+          "#f5dfbc",
+          "#fcf4e9"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page title"
+      },
+      "figure": {
+        "displayName": "Figure",
+        "purpose": "Stat tile value"
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Dialog titles and subheadings"
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Text and controls from 640px"
+      },
+      "body-touch": {
+        "displayName": "Body Touch",
+        "purpose": "Text and controls below 640px"
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Badges and sidebar headings"
+      }
+    },
+    "shadows": [
+      {
+        "name": "control-lift",
+        "value": "0 1px 3px 0 rgb(0 0 0 / .1), 0 1px 2px -1px rgb(0 0 0 / .1)",
+        "purpose": "Solid buttons, inputs, selected tab"
+      },
+      {
+        "name": "panel",
+        "value": "0 1px 2px 0 rgb(0 0 0 / .05)",
+        "purpose": "Content panel and drawer"
+      },
+      {
+        "name": "floating",
+        "value": "0 10px 15px -3px rgb(0 0 0 / .1), 0 4px 6px -4px rgb(0 0 0 / .1)",
+        "purpose": "Dialogs, sheets, menus, status message"
+      }
+    ],
+    "motion": [
+      {
+        "name": "overlay",
+        "value": "100ms ease-out",
+        "purpose": "Dialogs and menus"
+      },
+      {
+        "name": "switch",
+        "value": "200ms ease-in-out",
+        "purpose": "Switch thumb"
+      },
+      {
+        "name": "drawer",
+        "value": "300ms ease-out",
+        "purpose": "Mobile drawer entering"
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "stat-two-up",
+        "value": "480px"
+      },
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The main action of a decision.",
+      "html": "<button class=\"ds-btn-p\">Save</button>",
+      "css": ".ds-btn-p{font-family:Ubuntu,system-ui,sans-serif;font-size:.875rem;line-height:1.5rem;color:var(--text,#09090b);font-weight:700;height:36px;padding:0 11px;border-radius:8px;border:1px solid transparent;cursor:default;background:var(--primary,#047857);color:var(--on-primary,#fff);box-shadow:inset 0 1px rgba(255,255,255,.15),0 1px 3px rgba(0,0,0,.1)}.ds-btn-p:hover,.ds-btn-p:active{background-image:linear-gradient(rgba(255,255,255,.1),rgba(255,255,255,.1))}.ds-btn-p:focus-visible{outline:2px solid var(--focus,#059669);outline-offset:2px}"
+    },
+    {
+      "name": "Outline Button",
+      "kind": "button",
+      "refersTo": "button-outline",
+      "description": "Secondary action.",
+      "html": "<button class=\"ds-btn-o\">Enter rates</button>",
+      "css": ".ds-btn-o{font-family:Ubuntu,system-ui,sans-serif;font-size:.875rem;line-height:1.5rem;color:var(--text,#09090b);font-weight:700;height:36px;padding:0 11px;border-radius:8px;border:1px solid transparent;cursor:default;background:transparent;border-color:rgba(9,9,11,.1)}.ds-btn-o:hover,.ds-btn-o:active{background:rgba(9,9,11,.025)}.ds-btn-o:focus-visible{outline:2px solid var(--focus,#059669);outline-offset:2px}"
+    },
+    {
+      "name": "Plain Button",
+      "kind": "button",
+      "refersTo": "button-plain",
+      "description": "Cancel and low emphasis.",
+      "html": "<button class=\"ds-btn-t\">Cancel</button>",
+      "css": ".ds-btn-t{font-family:Ubuntu,system-ui,sans-serif;font-size:.875rem;line-height:1.5rem;color:var(--text,#09090b);font-weight:700;height:36px;padding:0 11px;border-radius:8px;border:1px solid transparent;cursor:default;background:transparent}.ds-btn-t:hover,.ds-btn-t:active{background:rgba(9,9,11,.05)}.ds-btn-t:focus-visible{outline:2px solid var(--focus,#059669);outline-offset:2px}"
+    },
+    {
+      "name": "Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Text field.",
+      "html": "<input class=\"ds-in\" aria-label=\"Amount\" placeholder=\"0.00\">",
+      "css": ".ds-in{font-family:Ubuntu,system-ui,sans-serif;font-size:.875rem;line-height:1.5rem;color:var(--text,#09090b);height:36px;padding:0 11px;border-radius:8px;border:1px solid rgba(9,9,11,.1);background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.1)}.ds-in:hover{border-color:rgba(9,9,11,.2)}.ds-in:focus-visible{outline:2px solid var(--focus,#059669);outline-offset:-2px}"
+    },
+    {
+      "name": "Stat Tile",
+      "kind": "card",
+      "refersTo": "stat-tile",
+      "description": "A headline figure in its own compartment.",
+      "html": "<div class=\"ds-stat\"><p class=\"ds-stat-l\">Income</p><p class=\"ds-stat-v\">2,450.00 USD</p></div>",
+      "css": ".ds-stat{font-family:Ubuntu,system-ui,sans-serif;font-size:.875rem;line-height:1.5rem;color:var(--text,#09090b);border:1px solid rgba(9,9,11,.1);border-radius:12px;padding:16px;background:#fff}.ds-stat p{margin:0}.ds-stat-l{color:#52525b}.ds-stat-v{margin-top:4px!important;font-size:1.5rem;line-height:2rem;font-weight:700;font-variant-numeric:tabular-nums;color:#146c2e}"
+    },
+    {
+      "name": "Filter Chip",
+      "kind": "chip",
+      "refersTo": "chip",
+      "description": "A removable applied filter.",
+      "html": "<span class=\"ds-chip\">Food<button class=\"ds-chip-x\" aria-label=\"Remove filter: Food\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M4 4l8 8M12 4l-8 8\" stroke=\"currentColor\" stroke-width=\"1.5\"/></svg></button></span>",
+      "css": ".ds-chip{font-family:Ubuntu,system-ui,sans-serif;font-size:.875rem;line-height:1.5rem;color:var(--text,#09090b);display:inline-flex;align-items:center;gap:4px;border-radius:9999px;background:rgba(9,9,11,.05);padding:2px 4px 2px 12px}.ds-chip-x{display:grid;place-items:center;width:24px;height:24px;border:0;border-radius:9999px;background:transparent;color:#52525b}.ds-chip-x:hover,.ds-chip-x:active{background:rgba(9,9,11,.1)}.ds-chip-x:focus-visible{outline:2px solid var(--focus,#059669);outline-offset:2px}"
+    },
+    {
+      "name": "Nav Item",
+      "kind": "nav",
+      "refersTo": "nav-item",
+      "description": "Sidebar destination.",
+      "html": "<a class=\"ds-nav\" href=\"#\" aria-current=\"page\"><svg width=\"20\" height=\"20\" viewBox=\"0 0 20 20\" aria-hidden=\"true\"><path d=\"M3 9l7-6 7 6v8h-5v-5H8v5H3z\" fill=\"currentColor\"/></svg>Overview</a>",
+      "css": ".ds-nav{font-family:Ubuntu,system-ui,sans-serif;font-size:.875rem;line-height:1.5rem;color:var(--text,#09090b);position:relative;display:flex;gap:12px;align-items:center;padding:8px;border-radius:8px;font-weight:500;text-decoration:none}.ds-nav[aria-current]::before{content:'';position:absolute;inset-block:8px;inset-inline-start:-8px;width:2px;border-radius:2px;background:#09090b}.ds-nav:hover,.ds-nav:active{background:rgba(9,9,11,.05)}.ds-nav:focus-visible{outline:2px solid var(--focus,#059669);outline-offset:2px}"
+    },
+    {
+      "name": "Notice",
+      "kind": "custom",
+      "refersTo": "notice",
+      "description": "An inline condition with an action.",
+      "html": "<div class=\"ds-note\" role=\"status\"><strong>Missing exchange rates for EUR</strong><div>Those accounts are left out of the totals until a rate is known.</div></div>",
+      "css": ".ds-note{font-family:Ubuntu,system-ui,sans-serif;font-size:.875rem;line-height:1.5rem;color:var(--text,#09090b);border:1px solid rgba(138,81,0,.4);background:rgba(138,81,0,.1);border-radius:12px;padding:14px}.ds-note strong{font-weight:500}"
+    },
+    {
+      "name": "Empty Compartment",
+      "kind": "custom",
+      "description": "What an empty list shows.",
+      "html": "<div class=\"ds-empty\"><strong>Add your first transaction</strong><p>Record what you spend or earn and this page fills in.</p></div>",
+      "css": ".ds-empty{font-family:Ubuntu,system-ui,sans-serif;font-size:.875rem;line-height:1.5rem;color:var(--text,#09090b);text-align:center;border:1px dashed rgba(9,9,11,.15);border-radius:12px;padding:40px 24px}.ds-empty p{margin:12px 0 0;color:#52525b}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Envelope Drawer",
+    "overview": "Money sits in clear compartments, and the state of each one can be seen at a glance. A figure tile,\na day of transactions, a budget and a collapsible section are each a compartment: a rounded outline\non a plain page, with its label, its figure and nothing competing with it. The drawer is calm and\nfriendly. It belongs to someone who budgets at home, not to an analyst or a bank.\n\nThe system today is the Catalyst component kit on neutral zinc, with one accent colour, the Ubuntu\ntypeface, thin borders and very little shadow. The confirmed direction for future work is **softer\nand friendlier**: rounder, roomier and warmer than the kit's defaults. The tokens above record what\nis built now; that direction guides changes and is not a licence to restyle one screen on its own.\n\nCashfold should never look like a banking portal (navy, dense tables, formal jargon), a crypto or\nsecurity tool (neon on black, padlocks and shields, technical read-outs), a gamified budgeting app\n(mascots, confetti, streaks, emoji) or an analytics dashboard (walls of metric cards and charts\ncompeting for attention).",
+    "keyCharacteristics": [
+      "Compartments drawn by thin outlines, not by shadow or fill.",
+      "One accent colour, chosen by the person, on an otherwise neutral page.",
+      "Exact, tabular figures with the sign written out.",
+      "The same components in light and dark, with touch sizes below 640px."
+    ],
+    "rules": [
+      {
+        "name": "The Signed Figure Rule",
+        "body": "Colour never carries direction or status alone. Gains and losses keep their sign, progress keeps its sentence, notices keep their icon and title.",
+        "section": "colors"
+      },
+      {
+        "name": "The One Accent Rule",
+        "body": "Only the primary family follows the person's colour. Gain, loss and caution keep their meaning under every choice.",
+        "section": "colors"
+      },
+      {
+        "name": "The Token Rule",
+        "body": "Accent and meaning colours come from the CSS variables in `apps/web/src/app/tokens.css`, never from a literal Tailwind hue.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Money Rule",
+        "body": "Every amount goes through the kit's `Amount`: tabular figures, no wrapping, a real minus sign, the currency code, and a privacy mask of the same shape.",
+        "section": "typography"
+      },
+      {
+        "name": "The Flat Drawer Rule",
+        "body": "A compartment on the page is outlined, never shadowed. If it casts `shadow-lg`, it must be floating over something.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "**Do** put each group of money in its own outlined compartment with a plain label.",
+      "**Do** use the kit from `@/ui/kit` and the CSS variables for accent and meaning colours.",
+      "**Do** write the sign, the words or the icon alongside any meaning colour.",
+      "**Do** show amounts with `Amount`, so privacy mode covers them.",
+      "**Do** lean softer and roomier when a change has latitude, and apply it through the kit so every screen moves together."
+    ],
+    "donts": [
+      "**Don't** add a second accent colour or gradients.",
+      "**Don't** shadow cards that rest on the page.",
+      "**Don't** use emoji, mascots, confetti or streaks.",
+      "**Don't** reach for padlock and shield imagery or neon on black to signal privacy.",
+      "**Don't** fill a screen with competing tiles and charts; collapse the secondary ones.",
+      "**Don't** use physical `left` or `right` utilities, inline styles (the strict CSP forbids them, apart from existing data-driven category colours) or fonts from a CDN."
+    ]
+  },
+  "designMdFingerprint": {
+    "algorithm": "sha256",
+    "normalization": "lf-v1",
+    "digest": "ab80c9d9745d8d58a2da62d5beab590fbb6a2002c34cef0a8611319f25e1f667"
+  }
+}
