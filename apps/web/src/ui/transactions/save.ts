@@ -1,10 +1,10 @@
 // The one save path of the add sheet (spec 023, FR-016 to FR-018): one entry makes at most one record. New payees and tags travel inside the
 // command, the file is read before anything is saved, and a saved id is handed back so a retried attachment updates instead of adding.
-import { labelKey, MAX_TAGS, type TransactionRow, type TransferRow } from '@cashfold/core';
+import { labelKey, type TransactionRow, type TransferRow } from '@cashfold/core';
 import { deviceOffsetAt, inputToMoment, momentToInput } from '../ledger/dates';
-import { decimalsOf, parseDegrees, type parseMoney } from '../ledger/format';
+import { parseDegrees, type parseMoney } from '../ledger/format';
 import type { Outcome } from '../ledger/LedgerProvider';
-import { matchCategory, transferTo, type CategoryName, type EntryDraft } from './draft';
+import { categoryNames, matchCategory, tagNamesOf, transferTo, validateDraft, type EntryDraft, type FieldError } from './draft';
 
 interface Named {
   readonly id: string;
@@ -44,8 +44,8 @@ export interface SavedSummary {
 
 export type SaveResult =
   | { readonly status: 'saved'; readonly summary: SavedSummary }
-  /** The input cannot be saved; `key` is the message. */
-  | { readonly status: 'invalid'; readonly key: string; readonly params?: Record<string, string | number> }
+  /** The input cannot be saved: every field that is wrong, in screen order. */
+  | { readonly status: 'invalid'; readonly errors: readonly FieldError[] }
   | { readonly status: 'failed'; readonly code: string }
   | { readonly status: 'rate'; readonly currency: string; readonly asOfUtcS: number }
   /** The record is saved, its file is not attached or removed. */
@@ -54,22 +54,13 @@ export type SaveResult =
   /** Nothing was done: a save is already running, or the Fold is another one. */
   | { readonly status: 'ignored' };
 
-const invalid = (key: string, params?: Record<string, string | number>): SaveResult => ({ status: 'invalid', key, ...(params && { params }) });
-
-/** The direction's categories with the labels the field matches typed text against. */
-export function categoryNames(categories: SaveDeps['categories'], direction: 'expense' | 'income', keepId?: string | null): CategoryName[] {
-  const all = categories.filter((c) => c.direction === direction && (c.archived !== true || c.id === keepId));
-  return all.map((c) => {
-    const parent = c.parentId === null ? undefined : all.find((x) => x.id === c.parentId);
-    return { id: c.id, name: c.name, label: parent ? `${parent.name} › ${c.name}` : c.name };
-  });
-}
-
 export async function saveEntry(deps: SaveDeps, draft: EntryDraft): Promise<SaveResult> {
   if (deps.lock.current || deps.fold !== draft.foldId) return { status: 'ignored' };
   deps.lock.current = true;
   let result: SaveResult | undefined;
   try {
+    const errors = validateDraft(draft, deps);
+    if (errors.length > 0) return (result = { status: 'invalid', errors });
     result = draft.kind === 'transfer' ? await saveTransfer(deps, draft) : await saveTransaction(deps, draft);
     return result;
   } finally {
@@ -87,43 +78,30 @@ async function saveTransaction(deps: SaveDeps, draft: EntryDraft): Promise<SaveR
   const kind = draft.kind === 'income' || draft.kind === 'adjustment' ? draft.kind : 'expense';
   const account = deps.accounts.find((a) => a.id === draft.accountId);
   const currency = account?.currency ?? deps.baseCurrency ?? 'USD';
-  if (account === undefined) return invalid('ledger.tx.error.account');
   const parsed = deps.parse(draft.amount, currency);
-  if (!parsed.ok) return invalid(`ledger.amount.${parsed.error.code}`, { decimals: decimalsOf(currency), currency });
-  if (kind !== 'adjustment' && parsed.value <= 0n) return invalid('ledger.tx.error.positive');
-  if (kind === 'adjustment' && parsed.value === 0n) return invalid('ledger.tx.error.nonzero');
+  const tzOffsetMin = existing === undefined ? deviceOffsetAt(draft.when) : existing.tzOffsetMin;
+  const occurredUtcMs = inputToMoment(draft.when, tzOffsetMin);
+  // validateDraft has passed, so none of these is missing; this only tells the compiler.
+  if (account === undefined || !parsed.ok || occurredUtcMs === undefined) return { status: 'ignored' };
   const signedMinor = kind === 'expense' ? -parsed.value : parsed.value;
 
   let categoryId: string | null = null;
   if (kind !== 'adjustment') {
     const choice = draft.category[kind];
     categoryId = choice.id === '' ? null : choice.id;
-    if (choice.text.trim() !== '') {
-      const matched = matchCategory(choice.text, categoryNames(deps.categories, kind, existing?.categoryId));
-      if (matched === undefined) return invalid('ledger.add.category.unresolved');
-      categoryId = matched;
-    }
+    if (choice.text.trim() !== '') categoryId = matchCategory(choice.text, categoryNames(deps.categories, kind, existing?.categoryId)) ?? null;
   }
-
-  const tzOffsetMin = existing === undefined ? deviceOffsetAt(draft.when) : existing.tzOffsetMin;
-  const occurredUtcMs = inputToMoment(draft.when, tzOffsetMin);
-  if (occurredUtcMs === undefined) return invalid('ledger.tx.error.when');
 
   // Payees and tags that already exist are reused, whatever the case or accents typed; the rest are created by the command.
   const named = (list: readonly Named[], name: string) => list.find((l) => labelKey(l.name) === labelKey(name));
-  const typedTag = draft.tagText.trim();
-  const names = [...draft.tagNames, ...(typedTag === '' || draft.tagNames.some((n) => labelKey(n) === labelKey(typedTag)) ? [] : [typedTag])];
-  if (names.length > MAX_TAGS) return invalid('ledger.tx.error.tags', { max: MAX_TAGS });
+  const names = tagNamesOf(draft);
 
   let place: { name: string; latE7: number; lonE7: number } | null = null;
   const { placeName, lat, lon } = draft;
-  if (placeName.trim() !== '' || lat.trim() !== '' || lon.trim() !== '') {
-    if (lat.trim() === '' || lon.trim() === '') return invalid('ledger.tx.error.place');
+  if (lat.trim() !== '') {
     const la = parseDegrees(lat, locale, 90);
     const lo = parseDegrees(lon, locale, 180);
-    if (!la.ok) return invalid(`ledger.place.${la.error.code}`);
-    if (!lo.ok) return invalid(`ledger.place.${lo.error.code}`);
-    place = { name: placeName.trim(), latE7: la.value, lonE7: lo.value };
+    if (la.ok && lo.ok) place = { name: placeName.trim(), latE7: la.value, lonE7: lo.value };
   }
 
   // The file is read first, so one that cannot be read saves nothing.
@@ -193,14 +171,11 @@ async function saveTransfer(deps: SaveDeps, draft: EntryDraft): Promise<SaveResu
   const usable = deps.accounts.filter((a) => !a.archived || a.id === existing?.fromAccountId || a.id === existing?.toAccountId);
   const from = deps.accounts.find((a) => a.id === draft.accountId);
   const to = deps.accounts.find((a) => a.id === transferTo(draft, usable));
-  if (from === undefined || to === undefined) return invalid('ledger.xfer.error.accounts');
-  const fromParsed = draft.amount.trim() === '' ? undefined : deps.parse(draft.amount, from.currency);
-  if (fromParsed === undefined || !fromParsed.ok) return invalid('ledger.xfer.error.fromAmount');
-  const toParsed = from.currency === to.currency ? fromParsed : draft.toAmount.trim() === '' ? undefined : deps.parse(draft.toAmount, to.currency);
-  if (toParsed === undefined || !toParsed.ok) return invalid('ledger.xfer.error.toAmount');
+  const fromParsed = from && deps.parse(draft.amount, from.currency);
+  const toParsed = from && to && (from.currency === to.currency ? fromParsed : deps.parse(draft.toAmount, to.currency));
   const tzOffsetMin = existing === undefined ? deviceOffsetAt(draft.when) : existing.tzOffsetMin;
   const occurredUtcMs = inputToMoment(draft.when, tzOffsetMin);
-  if (occurredUtcMs === undefined) return invalid('ledger.tx.error.when');
+  if (!from || !to || !fromParsed?.ok || !toParsed?.ok || occurredUtcMs === undefined) return { status: 'ignored' };
 
   const common = { fromAccountId: from.id, toAccountId: to.id, fromAmountMinor: fromParsed.value, toAmountMinor: toParsed.value, note: draft.note, status: draft.status };
   const outcome = existing === undefined

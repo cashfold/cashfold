@@ -3,11 +3,12 @@
 import { useState, type FormEvent } from 'react';
 import { InputField } from '../forms/Field';
 import { useI18n } from '../i18n/I18nProvider';
+import { Button } from '../kit';
 import { parseRateText } from '../ledger/format';
 import { useLedger } from '../ledger/LedgerProvider';
 
 /** Asked inline when a saved amount needs an exchange rate that is not known yet; the other values of the form are kept (US1 scenario 6). */
-export function RatePrompt({ currency, asOfUtcS, formId, onSaved }: { currency: string; asOfUtcS: number; formId: string; onSaved: () => void }) {
+export function RatePrompt({ currency, asOfUtcS, formId, onSaved, onBack }: { currency: string; asOfUtcS: number; formId: string; onSaved: () => void; onBack: () => void }) {
   const { t, locale } = useI18n();
   const ledger = useLedger();
   const [text, setText] = useState('');
@@ -26,6 +27,7 @@ export function RatePrompt({ currency, asOfUtcS, formId, onSaved }: { currency: 
     <form id={formId} onSubmit={save} className="space-y-4">
       <p>{t('ledger.rate.explain', { currency })}</p>
       <InputField label={t('ledger.rate.label', { currency })} value={text} onChange={(e) => setText(e.target.value)} inputMode="decimal" autoComplete="off" autoFocus hint={t('ledger.rate.hint')} error={error} />
+      <Button type="button" outline onClick={onBack}>{t('ledger.rate.back')}</Button>
     </form>
   );
 }

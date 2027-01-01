@@ -11,11 +11,11 @@ import { useLedger } from '../ledger/LedgerProvider';
 import { prefsStore, usePrefs } from '../prefs/usePrefs';
 import { visibleFields, type FieldGroup } from '../prefs/visible-fields';
 import { AmountInput } from './AmountInput';
-import { matchCategory, type CategoryChoice, type EntryDraft } from './draft';
+import { categoryNames, matchCategory, type CategoryChoice, type EntryDraft } from './draft';
+import { intoView, useFieldErrors } from './useFieldErrors';
 import type { ModeReport, PatchDraft } from './modes';
 import { RatePrompt } from './RatePrompt';
 import { orderCategories } from './recents';
-import { categoryNames } from './save';
 import { includesLetters } from '../i18n/collation';
 import { AccountOption } from '../accounts/AccountOption';
 
@@ -43,7 +43,7 @@ export function TransactionMode({ formId, takeFocus, existing, draft, patch, rep
   const currency = account?.currency ?? basics.baseCurrency ?? 'USD';
   const [locating, setLocating] = useState(false);
   const [error, setError] = useState<string | undefined>();
-  const [categoryError, setCategoryError] = useState(false);
+  const { formRef, errorFor, fail, forget } = useFieldErrors(draft);
   const [needRate, setNeedRate] = useState<{ currency: string; asOfUtcS: number } | undefined>();
 
   // What the entry held when it opened decides which hidden fields show and whether the group starts open: it must not jump while typing.
@@ -53,6 +53,7 @@ export function TransactionMode({ formId, takeFocus, existing, draft, patch, rep
   }), []);
   const layout = visibleFields('transaction', prefs, initialValues, existing === undefined ? 'new' : 'edit');
   const [moreOpen, setMoreOpen] = useState(layout.moreOpen);
+  const [coordinatesOpen, setCoordinatesOpen] = useState(lat !== '' || lon !== '');
 
   const names = useMemo(() => categoryNames(basics.categories, direction, existing?.categoryId), [basics.categories, direction, existing?.categoryId]);
   // Every category once: the recently used first, then each parent with its children under it.
@@ -72,7 +73,6 @@ export function TransactionMode({ formId, takeFocus, existing, draft, patch, rep
   const chips = recent.map((c) => ({ id: c.id, label: recent.filter((o) => o.name === c.name).length > 1 ? c.label : c.name }));
 
   const setCategory = (next: CategoryChoice) => {
-    setCategoryError(false);
     patch((d) => ({ category: { ...d.category, [direction]: next } }));
   };
   /** Leaving the field shows the category the typed text stands for, if it stands for one. */
@@ -104,12 +104,15 @@ export function TransactionMode({ formId, takeFocus, existing, draft, patch, rep
   async function submit(event?: FormEvent) {
     event?.preventDefault();
     setError(undefined);
-    setCategoryError(false);
+    forget();
     resolveCategory();
     const result = await report.save();
     if (result.status === 'invalid') {
-      if (result.key === 'ledger.add.category.unresolved') setCategoryError(true);
-      else setError(t(result.key, result.params));
+      // What is wrong inside a closed group is opened, so it can be shown.
+      const wrong = new Set<string>(result.errors.map((e) => e.field));
+      if (layout.fields.some((f) => f.group === 'more' && ((f.def.id === 'tx.tags' && wrong.has('tags')) || (f.def.id === 'tx.place' && (wrong.has('lat') || wrong.has('lon')))))) setMoreOpen(true);
+      if (wrong.has('lat') || wrong.has('lon')) setCoordinatesOpen(true);
+      fail(result.errors);
     } else if (result.status === 'failed') setError(ledger.explain(result.code));
     else if (result.status === 'attachment') setError(t('ledger.attachment.error.saved'));
     else if (result.status === 'unreadable') setError(t('ledger.attachment.error.unreadable'));
@@ -119,7 +122,7 @@ export function TransactionMode({ formId, takeFocus, existing, draft, patch, rep
     }
   }
 
-  if (needRate) return <RatePrompt {...needRate} formId={formId} onSaved={() => { setNeedRate(undefined); report.rateMode(false); void submit(); }} />;
+  if (needRate) return <RatePrompt {...needRate} formId={formId} onBack={() => { setNeedRate(undefined); report.rateMode(false); }} onSaved={() => { setNeedRate(undefined); report.rateMode(false); void submit(); }} />;
 
   const tagLimit = tagNames.length >= MAX_TAGS;
   const category = choice.text !== '' ? { ...NO_CATEGORY, id: TYPED, label: choice.text } : categories.find((c) => c.id === choice.id) ?? null; // nothing chosen selects nothing, so the list opens at the top
@@ -132,7 +135,7 @@ export function TransactionMode({ formId, takeFocus, existing, draft, patch, rep
       </Field>
     ),
     'tx.tags': () => (
-      <Field key="tags">
+      <Field key="tags" data-field="tags">
         <Label>{t('ledger.tx.tags', { max: MAX_TAGS })}</Label>
         {tagNames.length > 0 ? (
           <div className="mb-2 flex flex-wrap gap-2">
@@ -146,6 +149,7 @@ export function TransactionMode({ formId, takeFocus, existing, draft, patch, rep
             onTextChange={(q) => patch({ tagText: q })} createLabel={(q) => t('ledger.add.create', { name: q })} toggleLabel={t('ledger.add.showOptions')}
           />
         )}
+        {errorFor('tags') ? <ErrorMessage>{errorFor('tags')}</ErrorMessage> : null}
       </Field>
     ),
     'tx.note': () => <TextareaField key="note" label={t('ledger.tx.note')} rows={2} maxLength={MAX_NOTE} value={note} onChange={(e) => patch({ note: e.target.value })} />,
@@ -157,10 +161,10 @@ export function TransactionMode({ formId, takeFocus, existing, draft, patch, rep
           <Button type="button" outline onClick={locate} disabled={locating || typeof navigator === 'undefined' || !('geolocation' in navigator)}>{locating ? t('ledger.tx.place.locating') : t('ledger.tx.place.use')}</Button>
           <Button type="button" plain onClick={() => patch({ placeName: '', lat: '', lon: '' })} disabled={placeName === '' && lat === '' && lon === ''}>{t('ledger.tx.place.clear')}</Button>
         </div>
-        <Disclosure title={t('ledger.add.coordinates')} defaultOpen={lat !== '' || lon !== ''}>
+        <Disclosure title={t('ledger.add.coordinates')} open={coordinatesOpen} onOpenChange={setCoordinatesOpen}>
           <div className="grid gap-4 sm:grid-cols-2">
-            <InputField label={t('ledger.tx.place.lat')} value={lat} onChange={(e) => patch({ lat: e.target.value })} inputMode="decimal" autoComplete="off" />
-            <InputField label={t('ledger.tx.place.lon')} value={lon} onChange={(e) => patch({ lon: e.target.value })} inputMode="decimal" autoComplete="off" />
+            <div data-field="lat"><InputField label={t('ledger.tx.place.lat')} value={lat} onChange={(e) => patch({ lat: e.target.value })} inputMode="decimal" autoComplete="off" error={errorFor('lat')} /></div>
+            <div data-field="lon"><InputField label={t('ledger.tx.place.lon')} value={lon} onChange={(e) => patch({ lon: e.target.value })} inputMode="decimal" autoComplete="off" error={errorFor('lon')} /></div>
           </div>
         </Disclosure>
       </div>
@@ -180,23 +184,27 @@ export function TransactionMode({ formId, takeFocus, existing, draft, patch, rep
   const fieldsIn = (group: FieldGroup) => layout.fields.filter((f) => f.group === group && render[f.def.id]).map((f) => render[f.def.id]!());
 
   return (
-    <form id={formId} onSubmit={submit} className="space-y-4">
+    <form id={formId} ref={formRef} onSubmit={submit} noValidate className="space-y-4">
       {existing?.lastChanged ? (
         <p className="text-sm text-zinc-600 dark:text-zinc-400" data-testid="last-changed">
           {t('ledger.tx.lastChanged', { when: new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(existing.lastChanged.atMs), device: existing.lastChanged.dev === basics.thisDevice ? t('ledger.tx.thisDevice') : t('ledger.tx.otherDevice') })}
         </p>
       ) : null}
       {kind === 'adjustment' ? <p className="font-medium">{t('ledger.kind.adjustment')}</p> : null}
-      <AmountInput label={t('ledger.tx.amount')} currency={currency} value={amount} onChange={(v) => patch({ amount: v })} takeFocus={takeFocus} emphasis hint={kind === 'adjustment' ? t('ledger.tx.amount.signed') : undefined} />
-      <SelectField label={t('ledger.tx.account')} value={accountId} onChange={(v) => patch({ accountId: v })}>
-        {usable.map((a) => <AccountOption key={a.id} account={a} />)}
-      </SelectField>
+      <div data-field="amount">
+        <AmountInput label={t('ledger.tx.amount')} currency={currency} value={amount} onChange={(v) => patch({ amount: v })} takeFocus={takeFocus} emphasis hint={kind === 'adjustment' ? t('ledger.tx.amount.signed') : undefined} error={errorFor('amount')} />
+      </div>
+      <div data-field="account">
+        <SelectField label={t('ledger.tx.account')} value={accountId} onChange={(v) => patch({ accountId: v })} error={errorFor('account')}>
+          {usable.map((a) => <AccountOption key={a.id} account={a} />)}
+        </SelectField>
+      </div>
       {kind === 'adjustment' ? null : (
-        <Field>
+        <Field data-field="category">
           <Label>{t('ledger.tx.category')}</Label>
           <div data-slot="control" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) resolveCategory(); }}>
             <Combobox<CategoryOption | null>
-              immediate options={[...categories, NO_CATEGORY]} value={category} invalid={categoryError}
+              immediate options={[...categories, NO_CATEGORY]} value={category} invalid={errorFor('category') !== undefined}
               onChange={(o) => { if (o?.id !== TYPED) setCategory({ id: o?.id ?? '', text: '' }); }}
               onQueryChange={(q) => setCategory(q === '' ? { id: '', text: '' } : { id: '', text: q })}
               displayValue={(o) => (o === null || o.id === '' ? '' : o.label)} toggleLabel={t('ledger.add.showOptions')} placeholder={t('ledger.tx.noCategory')}
@@ -212,10 +220,12 @@ export function TransactionMode({ formId, takeFocus, existing, draft, patch, rep
             </Combobox>
           </div>
           {chips.length > 0 ? <div className="mt-2"><ChoiceChips label={t('ledger.add.recentCategories')} choices={chips} value={choice.text === '' ? choice.id : ''} onChoose={(id) => setCategory({ id, text: '' })} /></div> : null}
-          {categoryError ? <ErrorMessage>{t('ledger.add.category.unresolved')}</ErrorMessage> : null}
+          {errorFor('category') ? <ErrorMessage>{errorFor('category')}</ErrorMessage> : null}
         </Field>
       )}
-      <InputField label={t('ledger.tx.when')} type="datetime-local" value={when} onChange={(e) => patch({ when: e.target.value })} required />
+      <div data-field="when">
+        <InputField label={t('ledger.tx.when')} type="datetime-local" value={when} onChange={(e) => patch({ when: e.target.value })} error={errorFor('when')} />
+      </div>
       {fieldsIn('main')}
       {layout.hasMore ? (
         <Disclosure
@@ -225,7 +235,7 @@ export function TransactionMode({ formId, takeFocus, existing, draft, patch, rep
           <div className="space-y-4">{fieldsIn('more')}</div>
         </Disclosure>
       ) : null}
-      {error ? <p role="alert" className="text-(--danger)">{error}</p> : null}
+      {error ? <p ref={intoView} role="alert" className="text-(--danger)">{error}</p> : null}
     </form>
   );
 }

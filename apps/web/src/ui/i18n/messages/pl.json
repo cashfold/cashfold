@@ -496,8 +496,6 @@
   "ledger.xfer.implied": "Kurs domyślny: 1 {from} = {rate} {to}",
   "ledger.xfer.basedOn": "Kwotę docelową zaproponowano na podstawie kursu wymiany widocznego poniżej. Nadal możesz ją zmienić.",
   "ledger.xfer.error.accounts": "Wybierz oba konta.",
-  "ledger.xfer.error.fromAmount": "Wpisz prawidłową kwotę wychodzącą.",
-  "ledger.xfer.error.toAmount": "Wpisz prawidłową kwotę przychodzącą.",
   "ledger.xfer.delete.title": "Usunąć ten przelew?",
   "ledger.xfer.delete.consequence": "Obie strony zostaną usunięte razem i przeniesione do sekcji „Niedawno usunięte”. Możesz je przywrócić w ciągu 30 dni.",
   "ledger.xfer.delete.confirm": "Usuń przelew",
@@ -1694,5 +1692,9 @@
   "schedules.notify.generic.body": "Otwórz Cashfold, aby je zobaczyć.",
   "help.shortcut.privacy": "Włącz lub wyłącz tryb prywatności",
   "schedules.notify.moreInSettings": "Wybierz, co pokazują powiadomienia, w",
-  "schedules.notify.settingsLink": "Ustawienia → Wygląd"
+  "schedules.notify.settingsLink": "Ustawienia → Wygląd",
+  "ledger.amount.empty": "Wpisz kwotę",
+  "ledger.amount.wrong_mark": "Jako separatora dziesiętnego użyj „{mark}”.",
+  "ledger.xfer.error.same": "Wybierz dwa różne konta.",
+  "ledger.rate.back": "Wstecz"
 }

@@ -484,3 +484,86 @@ test.describe('@ux add sheet on a phone', () => {
     await expect(amount(page)).toHaveValue('(.12+3');
   });
 });
+
+test.describe('@ux add sheet errors', () => {
+  test.beforeEach(({ browserName }) => {
+    test.skip(browserName === 'webkit', 'OPFS access handles in workers are verified on Chromium and Firefox');
+  });
+
+  const dialog = (page: Page) => page.getByRole('dialog');
+  const amount = (page: Page) => dialog(page).getByLabel(/^Amount/);
+  const save = (page: Page) => dialog(page).getByRole('button', { name: 'Save', exact: true });
+
+  /** The field is the one to fix: focused, marked, on screen, and its message with it. */
+  async function shownAt(page: Page, field: Locator, message: string | RegExp): Promise<void> {
+    await expect(field).toBeFocused();
+    await expect(field).toHaveAttribute('aria-invalid', 'true');
+    await expect(field).toBeInViewport();
+    await expect(dialog(page).getByText(message).first()).toBeVisible();
+    await expect(field).toHaveAccessibleDescription(message);
+  }
+
+  async function ready(page: Page): Promise<void> {
+    await intoApp(page);
+    await addAccount(page, 'Everyday', '100.00');
+    await addAccount(page, 'Euros', '100.00', 'EUR');
+    await go(page, 'Transactions');
+    await page.setViewportSize({ width: 390, height: 500 });
+  }
+
+  test('shows each problem at its field, focused and announced, and flags nothing while typing', async ({ page, expectNoA11yViolations }) => {
+    test.setTimeout(240_000);
+    await ready(page);
+    await openAdd(page);
+    await chooseAccount(dialog(page).getByLabel('Account'), 'Everyday');
+
+    await save(page).click();
+    await shownAt(page, amount(page), 'Enter an amount');
+    await expectNoA11yViolations();
+
+    await amount(page).fill('12 +');
+    await expect(amount(page)).not.toHaveAttribute('aria-invalid');
+    await expect(dialog(page).getByText(/cannot be worked out/)).toHaveCount(0);
+    await amount(page).blur();
+    await expect(dialog(page).getByText(/cannot be worked out/)).toBeVisible();
+
+    await amount(page).fill('12,50');
+    await save(page).click();
+    await shownAt(page, amount(page), 'Use “.” as the decimal mark.');
+
+    await amount(page).fill('12.50');
+    await dialog(page).getByLabel('Date and time').fill('');
+    await save(page).click();
+    await shownAt(page, dialog(page).getByLabel('Date and time'), 'Enter a valid date and time.');
+    await dialog(page).getByLabel('Date and time').fill('2027-01-01T10:00');
+
+    // Half a place, inside two closed groups.
+    await dialog(page).getByRole('button', { name: 'More details' }).click();
+    await dialog(page).getByLabel('Place name').fill('Market');
+    await dialog(page).getByRole('button', { name: 'More details' }).click();
+    await save(page).click();
+    await shownAt(page, dialog(page).getByLabel('Latitude'), /A place needs a latitude and a longitude/);
+
+    await dialog(page).getByRole('button', { name: 'Remove place' }).click();
+    await dialog(page).getByLabel('Category', { exact: true }).fill('zzz');
+    await save(page).click();
+    await shownAt(page, dialog(page).getByLabel('Category', { exact: true }), 'Pick a category from the list, or clear the text.');
+  });
+
+  test('goes back from the exchange-rate step with everything kept', async ({ page }) => {
+    test.setTimeout(240_000);
+    await ready(page);
+    await openAdd(page);
+    await chooseAccount(dialog(page).getByLabel('Account'), 'Euros');
+    await amount(page).fill('7.25');
+    await dialog(page).getByRole('button', { name: 'More details' }).click();
+    await dialog(page).getByLabel('Note').fill('Stamps');
+    await save(page).click();
+    await expect(dialog(page).getByLabel(/^Rate:/)).toBeVisible();
+    await dialog(page).getByRole('button', { name: 'Back' }).click();
+    await expect(amount(page)).toHaveValue('7.25');
+    await expect(dialog(page).getByLabel('Note')).toHaveValue('Stamps');
+    await expect(save(page)).toBeVisible();
+    await expect(page.getByRole('tab', { name: 'Expense' })).toBeVisible();
+  });
+});

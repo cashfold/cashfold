@@ -1,6 +1,9 @@
-import type { TransactionRow, TransferRow } from '@cashfold/core';
+import { MAX_TAGS, type TransactionRow, type TransferRow } from '@cashfold/core';
 import { describe, expect, it } from 'vitest';
-import { initialDraft, isDraftDirty, matchCategory, type DraftSource, type EntryDraft } from './draft';
+import { loadAmountExpression, parseMoney } from '../ledger/format';
+import { initialDraft, isDraftDirty, matchCategory, validateDraft, type DraftSource, type EntryDraft } from './draft';
+
+await loadAmountExpression();
 
 const accounts = [
   { id: 'cash', name: 'Cash', currency: 'USD', archived: false },
@@ -110,5 +113,53 @@ describe('matchCategory', () => {
     expect(matchCategory('ca', options)).toBeUndefined();
     expect(matchCategory('books', options)).toBeUndefined();
     expect(matchCategory('', options)).toBeUndefined();
+  });
+});
+
+describe('validateDraft', () => {
+  const categories = [{ id: 'food', name: 'Groceries', parentId: null, direction: 'expense' }];
+  const context = { accounts, categories, locale: 'en', parse: (text: string, currency: string) => parseMoney(text, currency, 'en') };
+  const draft = (more: Partial<EntryDraft> = {}): EntryDraft => ({ ...initialDraft(source()), amount: '5', ...more });
+  const failures = (more: Partial<EntryDraft>) => validateDraft(draft(more), context).map((e) => [e.field, e.key]);
+
+  it('accepts an entry that can be saved', () => {
+    expect(failures({})).toEqual([]);
+    expect(failures({ kind: 'transfer', toId: 'cash' })).toEqual([]);
+  });
+
+  it('asks for an amount, names the right decimal mark, and wants more than zero', () => {
+    expect(failures({ amount: ' ' })).toEqual([['amount', 'ledger.amount.empty']]);
+    expect(validateDraft(draft({ amount: '12,50' }), context)).toEqual([{ field: 'amount', key: 'ledger.amount.wrong_mark', params: { mark: '.' } }]);
+    expect(failures({ amount: 'abc' })).toEqual([['amount', 'ledger.amount.invalid_format']]);
+    expect(failures({ amount: '12 +' })).toEqual([['amount', 'ledger.amount.invalid_expression']]);
+    expect(failures({ amount: '1.239' })).toEqual([['amount', 'ledger.amount.too_many_decimals']]);
+    expect(failures({ amount: '0' })).toEqual([['amount', 'ledger.tx.error.positive']]);
+    expect(failures({ kind: 'adjustment', amount: '0' })).toEqual([['amount', 'ledger.tx.error.nonzero']]);
+    expect(failures({ kind: 'adjustment', amount: '-2' })).toEqual([]);
+  });
+
+  it('reports every failure, in the order the fields are on screen', () => {
+    expect(failures({
+      amount: '', accountId: 'gone', category: { expense: { id: '', text: 'zzz' }, income: { id: '', text: '' } }, when: '',
+      tagNames: Array.from({ length: MAX_TAGS + 1 }, (_, i) => `t${i}`), placeName: 'Market',
+    })).toEqual([
+      ['amount', 'ledger.amount.empty'], ['account', 'ledger.tx.error.account'], ['category', 'ledger.add.category.unresolved'], ['when', 'ledger.tx.error.when'],
+      ['tags', 'ledger.tx.error.tags'], ['lat', 'ledger.tx.error.place'], ['lon', 'ledger.tx.error.place'],
+    ]);
+  });
+
+  it('checks each coordinate that was filled', () => {
+    expect(failures({ lat: '91', lon: '10' })).toEqual([['lat', 'ledger.place.out_of_bounds']]);
+    expect(failures({ lat: '50', lon: '' })).toEqual([['lon', 'ledger.tx.error.place']]);
+    expect(failures({ lat: '50', lon: '19' })).toEqual([]);
+  });
+
+  it('wants two different accounts and both amounts for a transfer', () => {
+    const two = [...accounts, { id: 'eur', name: 'Euro', currency: 'EUR', archived: false }];
+    const run = (more: Partial<EntryDraft>) => validateDraft(draft({ kind: 'transfer', accountId: 'cash', ...more }), { ...context, accounts: two }).map((e) => [e.field, e.key]);
+    expect(run({ toId: 'cash' })).toEqual([['toId', 'ledger.xfer.error.same']]);
+    expect(run({ toId: 'eur', amount: '' })).toEqual([['amount', 'ledger.amount.empty'], ['toAmount', 'ledger.amount.empty']]);
+    expect(run({ toId: 'eur', toAmount: '0' })).toEqual([['toAmount', 'ledger.tx.error.positive']]);
+    expect(run({ toId: 'eur', toAmount: '4' })).toEqual([]);
   });
 });

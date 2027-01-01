@@ -74,6 +74,8 @@ export function Combobox<T>({
           {...(autoFocus === undefined ? {} : { autoFocus })}
           data-slot="control"
           aria-label={ariaLabel}
+          // Headless UI marks an invalid combobox for styling only.
+          aria-invalid={props.invalid ? true : undefined}
           displayValue={(option: T) => displayValue(option) ?? ''}
           onChange={(event) => {
             setQuery(event.target.value)

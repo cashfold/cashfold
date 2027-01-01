@@ -1,7 +1,8 @@
 // What the confirmation says after a save (FR-019): the kind, the amount and the category or account. With Privacy mode on the amount is left out
 // altogether, so this file may format money itself (listed in privacy/money-sources.test.ts).
 import { formatMoney } from '../ledger/format';
-import { categoryNames, type SaveDeps, type SavedSummary } from './save';
+import { categoryNames } from './draft';
+import type { SaveDeps, SavedSummary } from './save';
 
 export function savedMessage(
   saved: SavedSummary,

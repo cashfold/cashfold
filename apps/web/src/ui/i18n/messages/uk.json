@@ -496,8 +496,6 @@
   "ledger.xfer.implied": "Неявний курс: 1 {from} = {rate} {to}",
   "ledger.xfer.basedOn": "Суму зарахування запропоновано за обмінним курсом, який ви бачите нижче. Її все одно можна змінити.",
   "ledger.xfer.error.accounts": "Оберіть обидва рахунки.",
-  "ledger.xfer.error.fromAmount": "Введіть дійсну суму списання.",
-  "ledger.xfer.error.toAmount": "Введіть дійсну суму зарахування.",
   "ledger.xfer.delete.title": "Видалити цей переказ?",
   "ledger.xfer.delete.consequence": "Обидві сторони буде видалено разом і переміщено до «Нещодавно видалені». Їх можна відновити протягом 30 днів.",
   "ledger.xfer.delete.confirm": "Видалити переказ",
@@ -1694,5 +1692,9 @@
   "schedules.notify.generic.body": "Відкрийте Cashfold, щоб побачити його.",
   "help.shortcut.privacy": "Увімкнути або вимкнути режим приватності",
   "schedules.notify.moreInSettings": "Оберіть, що показують сповіщення, у",
-  "schedules.notify.settingsLink": "Параметри → Вигляд"
+  "schedules.notify.settingsLink": "Параметри → Вигляд",
+  "ledger.amount.empty": "Введіть суму",
+  "ledger.amount.wrong_mark": "Десятковий знак тут «{mark}».",
+  "ledger.xfer.error.same": "Виберіть два різні рахунки.",
+  "ledger.rate.back": "Назад"
 }

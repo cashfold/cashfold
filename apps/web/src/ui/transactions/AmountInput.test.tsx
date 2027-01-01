@@ -56,6 +56,12 @@ describe('AmountInput with sums', () => {
     expect(text(render('abc'))).toContain('Enter the amount using digits');
   });
 
+  it('names the decimal mark to use, and says nothing about an empty field until the form asks', () => {
+    expect(text(render('12,50'))).toContain('Use “.” as the decimal mark.');
+    expect(render('')).not.toContain('aria-invalid');
+    expect(text(render('', { error: 'Enter an amount' }))).toContain('Enter an amount');
+  });
+
   it('asks for the full keyboard, so the operators can be typed, and shows no placeholder', () => {
     expect(render('')).toContain('inputMode="text"');
     expect(render('')).not.toContain('placeholder="');

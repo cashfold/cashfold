@@ -473,8 +473,6 @@
   "ledger.xfer.implied": "Implied rate: 1 {from} = {rate} {to}",
   "ledger.xfer.basedOn": "The destination amount was suggested from an exchange rate you can see below. You may still change it.",
   "ledger.xfer.error.accounts": "Choose both accounts.",
-  "ledger.xfer.error.fromAmount": "Enter a valid amount leaving.",
-  "ledger.xfer.error.toAmount": "Enter a valid amount arriving.",
   "ledger.xfer.delete.title": "Delete this transfer?",
   "ledger.xfer.delete.consequence": "Both sides are removed together and move to Recently deleted. You can restore them for 30 days.",
   "ledger.xfer.delete.confirm": "Delete transfer",
@@ -1671,5 +1669,9 @@
   "schedules.notify.generic.body": "Open Cashfold to see it.",
   "help.shortcut.privacy": "Turn privacy mode on or off",
   "schedules.notify.moreInSettings": "Choose what notifications show in",
-  "schedules.notify.settingsLink": "Settings → Appearance"
+  "schedules.notify.settingsLink": "Settings → Appearance",
+  "ledger.amount.empty": "Enter an amount",
+  "ledger.amount.wrong_mark": "Use “{mark}” as the decimal mark.",
+  "ledger.xfer.error.same": "Choose two different accounts.",
+  "ledger.rate.back": "Back"
 }

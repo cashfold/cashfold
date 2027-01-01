@@ -106,6 +106,7 @@ test.describe('@language', () => {
         await opening.fill('1.5 + 2.5');
         await expect(dialog.getByTestId('amount-result')).toHaveText(/^= 4,00 /);
         await opening.fill('12 +');
+        await opening.blur(); // nothing is flagged while it is being typed in
         await expect(dialog.getByTestId('amount-result')).toHaveCount(0);
         await expect(opening).toHaveAttribute('aria-invalid', 'true');
       });

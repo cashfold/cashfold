@@ -94,6 +94,7 @@ test.describe('@us2 ledger', () => {
     await openAddTransaction(page);
     let dialog = page.getByRole('dialog');
     await dialog.getByLabel('Amount (USD)').fill('1.234');
+    await dialog.getByLabel('Amount (USD)').blur(); // nothing is flagged while it is being typed in
     await expect(dialog.getByText('USD has 2 decimal places')).toBeVisible();
     await moreDetails(dialog);
     await dialog.getByLabel('Note').fill('Should not exist');

@@ -1,7 +1,7 @@
 'use client';
 
 import { isAmountExpression } from '@cashfold/core';
-import { useRef, type MutableRefObject, type ReactNode } from 'react';
+import { useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import { flushSync } from 'react-dom';
 import { InputField } from '../forms/Field';
 import { separatorsFor } from '../i18n/i18n';
@@ -9,6 +9,7 @@ import { useI18n } from '../i18n/I18nProvider';
 import { Button } from '../kit';
 import { decimalsOf, formatMoney } from '../ledger/format';
 import { useLedger } from '../ledger/LedgerProvider';
+import { amountProblem } from './draft';
 import { focusInSheet, useCoarsePointer } from './useTouchFocus';
 
 /**
@@ -36,13 +37,10 @@ export function AmountInput({ label, currency, value, onChange, hint, error, req
   // Until the evaluator is loaded a sum is neither an error nor a result.
   const waiting = typedSum && !ledger.mathReady;
   const sum = typedSum && !waiting;
-  let problem: ReactNode;
-  if (parsed !== undefined && !parsed.ok && !waiting) {
-    const code = parsed.error.code === 'invalid_format' && sum ? 'invalid_expression' : parsed.error.code;
-    problem = t(`ledger.amount.${code}`, { decimals: decimalsOf(currency), currency });
-  } else {
-    problem = error;
-  }
+  // While the person is still typing, nothing is flagged (spec 023, FR-021). An empty field is left to the form, which knows if it is required.
+  const [focused, setFocused] = useState(false);
+  const found = parsed !== undefined && !waiting ? amountProblem(value, currency, locale, ledger.parse) : undefined;
+  const problem: ReactNode = found && !focused ? t(found.key, found.params) : error;
   // A valid sum shows its result in place of the usual hint; a plain number shows the usual hint.
   const note: ReactNode = sum && parsed !== undefined && parsed.ok
     ? <span aria-live="polite" aria-atomic="true" data-testid="amount-result">{t('ledger.amount.result', { amount: formatMoney(parsed.value, currency, locale) })}</span>
@@ -71,7 +69,7 @@ export function AmountInput({ label, currency, value, onChange, hint, error, req
   return (
     <div {...(emphasis ? { className: '[&_input]:text-2xl [&_input]:font-bold [&_input]:tabular-nums' } : {})}>
       <InputField
-        label={known ? `${label} (${currency})` : label} value={value} onChange={(e) => onChange(e.target.value)} inputMode={coarse ? 'decimal' : 'text'} autoComplete="off" ref={attach}
+        label={known ? `${label} (${currency})` : label} value={value} onChange={(e) => onChange(e.target.value)} inputMode={coarse ? 'decimal' : 'text'} autoComplete="off" ref={attach} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
         hint={note} error={problem} {...(required ? { required: true } : {})} {...(disabled ? { disabled: true } : {})} {...(autoFocus ? { autoFocus: true } : {})}
       />
       {coarse && !disabled ? (

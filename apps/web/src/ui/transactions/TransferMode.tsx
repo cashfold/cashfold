@@ -13,6 +13,7 @@ import { AmountInput } from './AmountInput';
 import { transferTo, type EntryDraft } from './draft';
 import type { ModeReport, PatchDraft } from './modes';
 import { RatePrompt } from './RatePrompt';
+import { intoView, useFieldErrors } from './useFieldErrors';
 import { AccountOption } from '../accounts/AccountOption';
 
 /** Move money between two accounts (the transfer mode of the add sheet). The command and payload are those of the former Transfers screen. */
@@ -27,6 +28,7 @@ export function TransferMode({ formId, takeFocus, existing, draft, patch, report
   const to = basics.accounts.find((a) => a.id === toId);
   const sameCurrency = from !== undefined && to !== undefined && from.currency === to.currency;
   const [error, setError] = useState<string | undefined>();
+  const { formRef, errorFor, fail, forget } = useFieldErrors(draft);
   const [hint, setHint] = useState<string | undefined>();
   const [needRate, setNeedRate] = useState<{ currency: string; asOfUtcS: number } | undefined>();
 
@@ -49,8 +51,9 @@ export function TransferMode({ formId, takeFocus, existing, draft, patch, report
   async function submit(event?: FormEvent) {
     event?.preventDefault();
     setError(undefined);
+    forget();
     const result = await report.save();
-    if (result.status === 'invalid') setError(t(result.key, result.params));
+    if (result.status === 'invalid') fail(result.errors);
     else if (result.status === 'failed') setError(ledger.explain(result.code));
     else if (result.status === 'rate') {
       setNeedRate({ currency: result.currency, asOfUtcS: result.asOfUtcS });
@@ -59,23 +62,31 @@ export function TransferMode({ formId, takeFocus, existing, draft, patch, report
   }
 
   if (needRate) {
-    return <RatePrompt {...needRate} formId={formId} onSaved={() => { setNeedRate(undefined); report.rateMode(false); void submit(); }} />;
+    return <RatePrompt {...needRate} formId={formId} onBack={() => { setNeedRate(undefined); report.rateMode(false); }} onSaved={() => { setNeedRate(undefined); report.rateMode(false); void submit(); }} />;
   }
 
   return (
-    <form id={formId} onSubmit={submit} className="space-y-4">
-      <SelectField label={t('ledger.xfer.from')} value={fromId} onChange={(v) => patch({ accountId: v })}>
-        {usable.map((a) => <AccountOption key={a.id} account={a} />)}
-      </SelectField>
-      <SelectField label={t('ledger.xfer.to')} value={toId} onChange={(v) => patch({ toId: v })}>
-        {usable.map((a) => <AccountOption key={a.id} account={a} />)}
-      </SelectField>
-      <AmountInput label={t('ledger.xfer.fromAmount')} currency={from?.currency ?? 'USD'} value={fromText} onChange={(v) => patch({ amount: v })} takeFocus={takeFocus} emphasis />
+    <form id={formId} ref={formRef} onSubmit={submit} noValidate className="space-y-4">
+      <div data-field="account">
+        <SelectField label={t('ledger.xfer.from')} value={fromId} onChange={(v) => patch({ accountId: v })} error={errorFor('account')}>
+          {usable.map((a) => <AccountOption key={a.id} account={a} />)}
+        </SelectField>
+      </div>
+      <div data-field="toId">
+        <SelectField label={t('ledger.xfer.to')} value={toId} onChange={(v) => patch({ toId: v })} error={errorFor('toId')}>
+          {usable.map((a) => <AccountOption key={a.id} account={a} />)}
+        </SelectField>
+      </div>
+      <div data-field="amount">
+        <AmountInput label={t('ledger.xfer.fromAmount')} currency={from?.currency ?? 'USD'} value={fromText} onChange={(v) => patch({ amount: v })} takeFocus={takeFocus} emphasis error={errorFor('amount')} />
+      </div>
       {sameCurrency ? (
         <p className="text-sm text-zinc-600 dark:text-zinc-400" data-testid="mirrored">{t('ledger.xfer.mirrored', { currency: from.currency })}</p>
       ) : (
         <>
-          <AmountInput label={t('ledger.xfer.toAmount')} currency={to?.currency ?? 'USD'} value={toText} onChange={(v) => patch({ toAmount: v })} hint={t('ledger.xfer.toAmount.hint')} />
+          <div data-field="toAmount">
+            <AmountInput label={t('ledger.xfer.toAmount')} currency={to?.currency ?? 'USD'} value={toText} onChange={(v) => patch({ toAmount: v })} hint={t('ledger.xfer.toAmount.hint')} error={errorFor('toAmount')} />
+          </div>
           <div className="flex flex-wrap items-center gap-3">
             <Button type="button" outline onClick={suggest}>{t('ledger.xfer.suggest')}</Button>
             {implied !== undefined ? <span className="text-sm text-zinc-600 dark:text-zinc-400" data-testid="implied-rate">{t('ledger.xfer.implied', { from: from!.currency, to: to!.currency, rate: implied })}</span> : null}
@@ -84,7 +95,9 @@ export function TransferMode({ formId, takeFocus, existing, draft, patch, report
           {rateId !== null ? <p className="text-sm text-zinc-600 dark:text-zinc-400" data-testid="rate-used">{t('ledger.xfer.basedOn')}</p> : null}
         </>
       )}
-      <InputField label={t('ledger.tx.when')} type="datetime-local" value={when} onChange={(e) => patch({ when: e.target.value })} required />
+      <div data-field="when">
+        <InputField label={t('ledger.tx.when')} type="datetime-local" value={when} onChange={(e) => patch({ when: e.target.value })} error={errorFor('when')} />
+      </div>
       <Disclosure title={t('ledger.add.more')} summary={t('ledger.add.moreSummaryTransfer')} defaultOpen={existing !== undefined && (note !== '' || status !== 'posted')}>
         <div className="space-y-4">
           <TextareaField label={t('ledger.tx.note')} rows={2} maxLength={MAX_NOTE} value={note} onChange={(e) => patch({ note: e.target.value })} />
@@ -93,7 +106,7 @@ export function TransferMode({ formId, takeFocus, existing, draft, patch, report
           </SelectField>
         </div>
       </Disclosure>
-      {error ? <p role="alert" className="text-(--danger)">{error}</p> : null}
+      {error ? <p ref={intoView} role="alert" className="text-(--danger)">{error}</p> : null}
     </form>
   );
 }
