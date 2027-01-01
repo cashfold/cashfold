@@ -38,7 +38,9 @@ jobs:
           files="$(git diff --name-only --diff-filter=AM "origin/${BASE_REF}...HEAD" -- 'e2e/*.spec.ts' | tr '\n' ' ')"
           echo "files=${files}" >> "$GITHUB_OUTPUT"
           echo "Changed specs: ${files:-none (only deletions)}"
-      - run: pnpm exec playwright install --with-deps chromium
+      - uses: ./.github/actions/playwright
+        with:
+          browser: chromium
         if: steps.specs.outputs.files != ''
       - name: Run each changed spec ${{ env.REPEAT_EACH }} times
         if: steps.specs.outputs.files != ''

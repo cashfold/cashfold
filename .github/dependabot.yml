@@ -19,11 +19,9 @@ version: 2
 
 updates:
   - package-ecosystem: npm
-    directories:
-      - /
-      - /apps/*
-      - /packages/*
-      - /tests/*
+    # Only the root: pnpm-workspace.yaml names the other package.json files, and the one lockfile is here. Listing them as directories of
+    # their own made Dependabot change a package.json without the lockfile, so the frozen install failed in every job.
+    directory: /
     schedule:
       interval: weekly
       day: monday

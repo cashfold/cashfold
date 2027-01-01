@@ -14,29 +14,28 @@ Cashfold includes the following third-party software. Each is used under its own
 | Chromium (inside Electron) | BSD-3-Clause and the licences of its many components | The full texts ship in every desktop installer as `LICENSES.chromium.html`. |
 | Catalyst-derived UI components (`apps/web/src/ui/kit/`) | Tailwind Plus License | Isolated in one directory with its own licence notice (`LICENSE-TAILWIND-PLUS.md`); not covered by the repository's AGPL grant. |
 
-## Production dependencies (176)
+## Production dependencies (178)
 
 | Package | Version | Licence | Home |
 | --- | --- | --- | --- |
 | @alloc/quick-lru | 5.3.0 | MIT | https://github.com/aleclarson/quick-lru#readme |
-| @borewit/text-codec | 0.2.2 | MIT | https://github.com/Borewit/text-codec#readme |
 | @borewit/text-codec | 0.2.3 | MIT | https://github.com/Borewit/text-codec#readme |
 | @fastify/ajv-compiler | 4.0.7 | MIT | https://github.com/fastify/ajv-compiler#readme |
-| @fastify/cors | 11.4.1 | MIT | https://github.com/fastify/fastify-cors#readme |
+| @fastify/cors | 11.4.3 | MIT | https://github.com/fastify/fastify-cors#readme |
 | @fastify/deepmerge | 3.2.2 | MIT | https://github.com/fastify/deepmerge#readme |
 | @fastify/error | 4.2.1 | MIT | https://github.com/fastify/fastify-error#readme |
 | @fastify/fast-json-stringify-compiler | 5.1.1 | MIT | https://github.com/fastify/fast-json-stringify-compiler#readme |
-| @fastify/formbody | 9.0.1 | MIT | https://github.com/fastify/fastify-formbody#readme |
+| @fastify/formbody | 9.0.2 | MIT | https://github.com/fastify/fastify-formbody#readme |
 | @fastify/forwarded | 3.1.1 | MIT | https://github.com/fastify/forwarded#readme |
 | @fastify/merge-json-schemas | 0.2.2 | MIT | https://github.com/fastify/merge-json-schemas#readme |
-| @fastify/middie | 9.3.6 | MIT | https://github.com/fastify/middie#readme |
+| @fastify/middie | 9.3.9 | MIT | https://github.com/fastify/middie#readme |
 | @fastify/proxy-addr | 5.1.2 | MIT | https://github.com/fastify/proxy-addr#readme |
 | @floating-ui/core | 1.8.0 | MIT | https://floating-ui.com |
 | @floating-ui/dom | 1.8.0 | MIT | https://floating-ui.com |
 | @floating-ui/react | 0.26.28 | MIT | https://floating-ui.com/docs/react |
 | @floating-ui/react-dom | 2.1.9 | MIT | https://floating-ui.com/docs/react-dom |
 | @floating-ui/utils | 0.2.12 | MIT | https://floating-ui.com |
-| @formatjs/fast-memoize | 3.1.7 | MIT | https://github.com/formatjs/formatjs#readme |
+| @formatjs/fast-memoize | 3.1.8 | MIT | https://github.com/formatjs/formatjs#readme |
 | @formatjs/icu-messageformat-parser | 3.5.23 | MIT | https://github.com/formatjs/formatjs#readme |
 | @formatjs/icu-skeleton-parser | 2.1.13 | MIT | https://github.com/formatjs/formatjs#readme |
 | @headlessui/react | 2.2.10 | MIT | https://github.com/tailwindlabs/headlessui#readme |
@@ -51,10 +50,10 @@ Cashfold includes the following third-party software. Each is used under its own
 | @jridgewell/sourcemap-codec | 1.6.0 | MIT | https://github.com/jridgewell/sourcemaps/tree/main/packages/sourcemap-codec |
 | @jridgewell/trace-mapping | 0.3.31 | MIT | https://github.com/jridgewell/sourcemaps/tree/main/packages/trace-mapping |
 | @lukeed/csprng | 1.1.0 | MIT | https://github.com/lukeed/csprng#readme |
-| @nestjs/common | 12.4.0 | MIT | https://nestjs.com |
-| @nestjs/core | 12.4.0 | MIT | https://nestjs.com |
-| @nestjs/platform-fastify | 12.4.0 | MIT | https://nestjs.com |
-| @next/env | 16.4.5 | MIT | https://github.com/vercel/next.js#readme |
+| @nestjs/common | 12.6.3 | MIT | https://nestjs.com |
+| @nestjs/core | 12.6.3 | MIT | https://nestjs.com |
+| @nestjs/platform-fastify | 12.6.3 | MIT | https://nestjs.com |
+| @next/env | 16.4.6 | MIT | https://github.com/vercel/next.js#readme |
 | @noble/curves | 2.4.0 | MIT | https://paulmillr.com/noble/ |
 | @noble/hashes | 2.4.0 | MIT | https://paulmillr.com/noble/ |
 | @pinojs/redact | 0.4.0 | MIT | https://github.com/pinojs/redact#readme |
@@ -71,7 +70,7 @@ Cashfold includes the following third-party software. Each is used under its own
 | @tanstack/virtual-core | 3.19.6 | MIT | https://tanstack.com/virtual |
 | @tokenizer/inflate | 0.6.1 | MIT | https://github.com/Borewit/tokenizer-inflate#readme |
 | @tokenizer/token | 0.3.0 | MIT | https://github.com/Borewit/tokenizer-token#readme |
-| @types/node | 26.6.5 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/node |
+| @types/node | 26.6.11 | MIT | https://github.com/DefinitelyTyped/DefinitelyTyped/tree/master/types/node |
 | abstract-logging | 2.0.1 | MIT | https://github.com/jsumners/abstract-logging#readme |
 | ajv | 8.20.0 | MIT | https://ajv.js.org |
 | ajv-formats | 3.0.1 | MIT | https://github.com/ajv-validator/ajv-formats#readme |
@@ -102,21 +101,23 @@ Cashfold includes the following third-party software. Each is used under its own
 | fastq | 1.20.3 | ISC | https://github.com/mcollina/fastq#readme |
 | file-type | 22.3.0 | MIT | https://github.com/sindresorhus/file-type#readme |
 | find-my-way | 9.10.0 | MIT | https://github.com/delvedor/find-my-way#readme |
+| find-my-way | 9.10.2 | MIT | https://github.com/delvedor/find-my-way#readme |
 | fs-extra | 10.1.0 | MIT | https://github.com/jprichardson/node-fs-extra |
 | graceful-fs | 4.2.11 | ISC | https://github.com/isaacs/node-graceful-fs#readme |
 | hash-wasm | 4.13.0 | MIT | https://github.com/Daninet/hash-wasm#readme |
 | ieee754 | 1.2.1 | BSD-3-Clause | https://github.com/feross/ieee754#readme |
-| intl-messageformat | 12.1.5 | BSD-3-Clause | https://github.com/formatjs/formatjs |
+| intl-messageformat | 12.2.1 | BSD-3-Clause | https://github.com/formatjs/formatjs |
 | ipaddr.js | 2.5.0 | MIT | https://github.com/whitequark/ipaddr.js#readme |
 | iterare | 1.2.1 | ISC | https://github.com/felixfbecker/iterare#readme |
 | jiti | 2.7.0 | MIT | https://github.com/unjs/jiti#readme |
-| js-yaml | 4.3.2 | MIT | https://github.com/nodeca/js-yaml#readme |
+| js-yaml | 4.3.3 | MIT | https://github.com/nodeca/js-yaml#readme |
 | json-schema-ref-resolver | 3.0.1 | MIT | https://github.com/fastify/json-schema-ref-resolver#readme |
 | json-schema-traverse | 1.0.0 | MIT | https://github.com/epoberezkin/json-schema-traverse#readme |
 | jsonfile | 6.2.1 | MIT | https://github.com/jprichardson/node-jsonfile#readme |
 | kysely | 0.29.9 | MIT | https://kysely.dev |
 | lazy-val | 1.0.5 | MIT | https://github.com/develar/lazy-val |
 | light-my-request | 6.8.0 | BSD-3-Clause | https://github.com/fastify/light-my-request#readme |
+| light-my-request | 6.8.1 | BSD-3-Clause | https://github.com/fastify/light-my-request#readme |
 | lightningcss | 1.33.0 | MPL-2.0 | https://github.com/parcel-bundler/lightningcss#readme |
 | load-esm | 1.0.3 | MIT | https://github.com/Borewit/load-esm#readme |
 | lodash.escaperegexp | 4.1.2 | MIT | https://lodash.com/ |
@@ -124,10 +125,11 @@ Cashfold includes the following third-party software. Each is used under its own
 | magic-string | 1.4.3 | MIT | https://github.com/Rich-Harris/magic-string#readme |
 | ms | 2.1.3 | MIT | https://github.com/vercel/ms#readme |
 | nanoid | 3.3.20 | MIT | https://github.com/ai/nanoid#readme |
-| next | 16.4.5 | MIT | https://nextjs.org |
-| nodemailer | 10.6.0 | MIT-0 | https://nodemailer.com/ |
+| next | 16.4.6 | MIT | https://nextjs.org |
+| nodemailer | 10.6.1 | MIT-0 | https://nodemailer.com/ |
 | on-exit-leak-free | 2.1.2 | MIT | https://github.com/mcollina/on-exit-or-gc#readme |
 | path-to-regexp | 8.4.2 | MIT | https://github.com/pillarjs/path-to-regexp#readme |
+| path-to-regexp | 9.0.1 | MIT | https://github.com/pillarjs/path-to-regexp#readme |
 | pg | 8.23.1 | MIT | https://github.com/brianc/node-postgres |
 | pg-cloudflare | 1.4.1 | MIT | https://github.com/brianc/node-postgres#readme |
 | pg-connection-string | 2.14.1 | MIT | https://github.com/brianc/node-postgres/tree/master/packages/pg-connection-string |
@@ -143,7 +145,7 @@ Cashfold includes the following third-party software. Each is used under its own
 | playwright | 1.64.1 | Apache-2.0 | https://playwright.dev |
 | playwright-core | 1.64.1 | Apache-2.0 | https://playwright.dev |
 | postcss | 8.5.23 | MIT | https://postcss.org/ |
-| postcss | 8.5.33 | MIT | https://postcss.org/ |
+| postcss | 8.5.34 | MIT | https://postcss.org/ |
 | postgres-array | 2.0.0 | MIT | https://github.com/bendrucker/postgres-array#readme |
 | postgres-bytea | 1.0.1 | MIT | https://github.com/bendrucker/postgres-bytea#readme |
 | postgres-date | 1.0.7 | MIT | https://github.com/bendrucker/postgres-date#readme |
@@ -173,6 +175,7 @@ Cashfold includes the following third-party software. Each is used under its own
 | sharp | 0.35.5 | Apache-2.0 | https://sharp.pixelplumbing.com |
 | sonic-boom | 4.2.1 | MIT | https://github.com/pinojs/sonic-boom#readme |
 | source-map-js | 1.2.2 | BSD-3-Clause | https://github.com/7rulnik/source-map-js |
+| source-map-js | 1.3.0 | BSD-3-Clause | https://github.com/7rulnik/source-map-js |
 | split2 | 4.2.0 | ISC | https://github.com/mcollina/split2#readme |
 | strtok3 | 10.8.0 | MIT | https://github.com/Borewit/strtok3#readme |
 | styled-jsx | 5.1.6 | MIT | https://github.com/vercel/styled-jsx#readme |
@@ -182,7 +185,6 @@ Cashfold includes the following third-party software. Each is used under its own
 | thread-stream | 4.2.0 | MIT | https://github.com/mcollina/thread-stream#readme |
 | tiny-typed-emitter | 2.1.0 | MIT | https://github.com/binier/tiny-typed-emitter#readme |
 | toad-cache | 3.7.4 | MIT | https://github.com/kibertoad/toad-cache |
-| token-types | 6.1.2 | MIT | https://github.com/Borewit/token-types#readme |
 | token-types | 6.2.0 | MIT | https://github.com/Borewit/token-types#readme |
 | tslib | 2.8.1 | 0BSD | https://www.typescriptlang.org/ |
 | tslib | 2.9.1 | 0BSD | https://www.typescriptlang.org/ |
@@ -191,6 +193,6 @@ Cashfold includes the following third-party software. Each is used under its own
 | undici-types | 8.9.0 | MIT | https://undici.nodejs.org |
 | universalify | 2.0.1 | MIT | https://github.com/RyanZim/universalify#readme |
 | use-sync-external-store | 1.7.0 | MIT | https://github.com/react/react#readme |
-| ws | 8.23.0 | MIT | https://github.com/websockets/ws |
+| ws | 8.23.4 | MIT | https://github.com/websockets/ws |
 | xtend | 4.0.2 | MIT | https://github.com/Raynos/xtend |
 | zod | 4.6.7 | MIT | https://zod.dev |

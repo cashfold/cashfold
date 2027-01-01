@@ -1,0 +1,22 @@
+name: Install a Playwright browser
+description: The browser and its system packages, retried because the Ubuntu mirrors time out now and then. Needs pnpm and the installed dependencies.
+
+inputs:
+  browser:
+    description: chromium, firefox or webkit
+    required: true
+
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      env:
+        BROWSER: ${{ inputs.browser }}
+      run: |
+        printf 'Acquire::Retries "3";\nAcquire::http::Timeout "30";\nAcquire::https::Timeout "30";\n' | sudo tee /etc/apt/apt.conf.d/80-retries > /dev/null
+        for attempt in 1 2 3; do
+          pnpm exec playwright install --with-deps "$BROWSER" && exit 0
+          echo "::warning::Playwright install failed (attempt $attempt of 3)"
+          sleep 30
+        done
+        exit 1
