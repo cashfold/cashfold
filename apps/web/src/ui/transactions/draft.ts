@@ -109,6 +109,11 @@ export function isDraftDirty(initial: EntryDraft, current: EntryDraft): boolean 
   return isDirty(typed(initial), typed(current)) || initial.attachment.file !== current.attachment.file || initial.attachment.remove !== current.attachment.remove;
 }
 
+/** A transfer's "to" account: the one chosen, else the first that is not "from". */
+export function transferTo(draft: Pick<EntryDraft, 'toId' | 'accountId'>, accounts: readonly { id: string }[]): string {
+  return draft.toId !== '' ? draft.toId : accounts.find((a) => a.id !== draft.accountId)?.id ?? accounts[0]?.id ?? '';
+}
+
 export interface CategoryName {
   readonly id: string;
   readonly name: string;

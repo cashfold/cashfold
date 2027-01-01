@@ -13,6 +13,9 @@ describe('statusReducer', () => {
     expect(statusReducer(two, { type: 'dismiss', id: 1 })).toEqual([item(2)]);
     expect(statusReducer(two, { type: 'dismiss', id: 9 })).toEqual(two);
   });
+  it('clears every message at once', () => {
+    expect(statusReducer([item(1), item(2)], { type: 'clear' })).toEqual([]);
+  });
   it('keeps only the newest few so a flood cannot fill the screen', () => {
     let items: readonly StatusItem[] = [];
     for (let i = 1; i <= MAX_VISIBLE + 2; i++) items = statusReducer(items, { type: 'add', item: item(i) });

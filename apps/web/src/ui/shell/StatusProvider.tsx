@@ -14,9 +14,10 @@ export interface StatusItem {
   readonly id: number;
   readonly message: string;
 }
-export type StatusAction = { type: 'add'; item: StatusItem } | { type: 'dismiss'; id: number };
+export type StatusAction = { type: 'add'; item: StatusItem } | { type: 'dismiss'; id: number } | { type: 'clear' };
 
 export function statusReducer(items: readonly StatusItem[], action: StatusAction): readonly StatusItem[] {
+  if (action.type === 'clear') return [];
   if (action.type === 'dismiss') return items.filter((i) => i.id !== action.id);
   // The newest messages stay; a flood never grows the region without bound.
   return [...items, action.item].slice(-MAX_VISIBLE);
@@ -35,6 +36,8 @@ export function StatusRegion({ items, dismissLabel, onDismiss }: { items: readon
 
 interface StatusApi {
   notify(messageKey: string, params?: Record<string, string | number>): void;
+  /** Takes every message down, so none covers the controls of a sheet being opened. */
+  clear(): void;
 }
 const StatusContext = createContext<StatusApi | undefined>(undefined);
 
@@ -59,12 +62,18 @@ export function StatusProvider({ children }: { children: ReactNode }) {
     [t, dismiss],
   );
 
+  const clear = useCallback(() => {
+    timers.current.forEach(clearTimeout);
+    timers.current.clear();
+    dispatch({ type: 'clear' });
+  }, []);
+
   useEffect(() => {
     const pending = timers.current;
     return () => pending.forEach(clearTimeout);
   }, []);
 
-  const api = useMemo(() => ({ notify }), [notify]);
+  const api = useMemo(() => ({ notify, clear }), [notify, clear]);
   return (
     <StatusContext.Provider value={api}>
       {children}

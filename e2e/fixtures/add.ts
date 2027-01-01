@@ -1,6 +1,7 @@
 import type { Locator, Page } from '@playwright/test';
 import { expect } from './index.js';
 import { go } from './nav.js';
+import { choose } from './select.js';
 
 // Shared setup for specs that work with the add sheet.
 
@@ -25,7 +26,7 @@ export async function addAccount(page: Page, name: string, opening: string, curr
   await page.getByRole('button', { name: 'Add account', exact: true }).click();
   const dialog = page.getByRole('dialog');
   await dialog.getByLabel('Name', { exact: true }).fill(name);
-  if (currency) await dialog.getByLabel('Currency').fill(currency);
+  if (currency) await choose(dialog.getByLabel('Currency'), currency);
   await dialog.getByLabel(/Opening balance/).fill(opening);
   await dialog.getByRole('button', { name: 'Create account' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);

@@ -28,7 +28,7 @@ test.describe('@ux add sheet', () => {
     await sheet.getByLabel(/^Amount/).fill('12.50');
     await sheet.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(page.getByRole('status').filter({ hasText: 'Transaction saved' })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'Expense saved' })).toBeVisible();
     await expect(page.getByTestId('tx-row')).toHaveCount(1);
 
     // More details: note, saved; reopening keeps the group expanded and the last account.
@@ -295,5 +295,109 @@ test.describe('@ux add sheet asks before losing an entry', () => {
       await page.getByRole('dialog').getByRole('button', { name: 'Cancel' }).tap();
       await expect(keep(page)).toBeFocused();
     });
+  });
+});
+
+test.describe('@ux add sheet saves exactly once', () => {
+  test.beforeEach(({ browserName }) => {
+    test.skip(browserName === 'webkit', 'OPFS access handles in workers are verified on Chromium and Firefox');
+    test.setTimeout(240_000);
+  });
+
+  const dialog = (page: Page) => page.getByRole('dialog');
+  const message = (page: Page, text: string) => page.getByRole('status').filter({ hasText: text });
+  const openMore = async (page: Page) => {
+    const button = dialog(page).getByRole('button', { name: 'More details' });
+    if ((await button.getAttribute('aria-expanded')) === 'false') await button.click();
+  };
+
+  async function ready(page: Page): Promise<void> {
+    await intoApp(page);
+    await addAccount(page, 'Everyday', '100.00');
+    await addAccount(page, 'Savings', '50.00');
+    await go(page, 'Transactions');
+  }
+
+  test('makes one record however often Enter is pressed, and names it', async ({ page }) => {
+    await ready(page);
+    let sheet = await openAdd(page);
+    await sheet.getByLabel(/^Amount/).fill('12.50');
+    for (let i = 0; i < 3; i++) await page.keyboard.press('Enter');
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(message(page, 'Expense saved: 12.50 USD, Everyday')).toBeVisible();
+    await expect(page.getByTestId('tx-row')).toHaveCount(1);
+
+    sheet = await openAdd(page);
+    await expect(message(page, 'Expense saved')).toHaveCount(0);
+    await page.getByRole('tab', { name: 'Transfer' }).click();
+    await sheet.getByLabel('Amount leaving').fill('3.00');
+    for (let i = 0; i < 3; i++) await page.keyboard.press('Enter');
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(message(page, 'Transfer saved: 3.00 USD')).toBeVisible();
+    await expect(page.getByTestId('xfer-row')).toHaveCount(1);
+  });
+
+  test('creates one payee for two entries, and leaves none behind when the save needs a rate', async ({ page }) => {
+    await ready(page);
+    await addAccount(page, 'Euros', '10.00', 'EUR');
+    await go(page, 'Transactions');
+    const record = async (payee: string, account?: string) => {
+      const sheet = await openAdd(page);
+      if (account) await chooseAccount(sheet.getByLabel('Account'), account);
+      await sheet.getByLabel(/^Amount/).fill('1.00');
+      await openMore(page);
+      await sheet.getByLabel('Payee').fill(payee);
+      await sheet.getByLabel(/^Amount/).focus();
+      await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+      return sheet;
+    };
+    await record('Kiosk', 'Everyday');
+    await expect(dialog(page)).toHaveCount(0);
+    await record('Kiosk');
+    await expect(dialog(page)).toHaveCount(0);
+
+    const sheet = await record('Ghost', 'Euros');
+    await expect(sheet.getByRole('button', { name: 'Save rate' })).toBeVisible();
+    await sheet.getByRole('button', { name: 'Cancel' }).click();
+    await page.getByRole('button', { name: 'Discard', exact: true }).click();
+
+    await openAdd(page);
+    await openMore(page);
+    await dialog(page).getByRole('button', { name: 'Show options' }).nth(1).click();
+    await expect(page.getByRole('option')).toHaveText(['Kiosk']);
+  });
+
+  test('keeps to one record when the file cannot be attached, and says so on closing', async ({ page }) => {
+    await ready(page);
+    const sheet = await openAdd(page);
+    await sheet.getByLabel(/^Amount/).fill('7.00');
+    await openMore(page);
+    // An empty file is refused by the attachment store, after the transaction is saved.
+    await sheet.locator('input[type="file"]').setInputFiles({ name: 'empty.txt', mimeType: 'text/plain', buffer: Buffer.alloc(0) });
+    const save = sheet.getByRole('button', { name: 'Save', exact: true });
+    await save.click();
+    await expect(sheet.getByText('The transaction was saved, but the file was not attached.')).toBeVisible();
+    await expect(page.getByRole('tab')).toHaveCount(0);
+    await save.click();
+    await expect(page.getByTestId('tx-row')).toHaveCount(1);
+    await sheet.getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByText('The transaction is saved, but the file is not attached.')).toBeVisible();
+    await page.getByRole('button', { name: 'Keep editing' }).click();
+    await sheet.getByRole('button', { name: 'Remove empty.txt' }).click();
+    await sheet.getByLabel(/^Amount/).fill('8.00');
+    await save.click();
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(page.getByTestId('tx-row')).toHaveCount(1);
+    await expect(page.getByTestId('tx-row')).toContainText('8.00');
+  });
+
+  test('omits the amount from the message in privacy mode', async ({ page }) => {
+    await ready(page);
+    await page.locator('[data-testid="privacy-switch"]:visible').click();
+    const sheet = await openAdd(page);
+    await sheet.getByLabel(/^Amount/).fill('12.50');
+    await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(message(page, 'Expense saved: Everyday')).toBeVisible();
+    await expect(message(page, '12.50')).toHaveCount(0);
   });
 });

@@ -4,17 +4,15 @@ import { canTransition, MAX_NOTE, type TransferRow, type TxnStatus } from '@cash
 import { useState, type FormEvent } from 'react';
 import { InputField, SelectField, TextareaField } from '../forms/Field';
 import { useI18n } from '../i18n/I18nProvider';
-import { deviceOffsetAt, inputToMoment, momentToInput } from '../ledger/dates';
+import { deviceOffsetAt, inputToMoment } from '../ledger/dates';
 import { decimalsOf, formatPlain, formatRate } from '../ledger/format';
 import { useLedger } from '../ledger/LedgerProvider';
 import { suggestDestination } from '../ledger/transfer/suggest';
 import { Button, Disclosure, SelectOption } from '../kit';
 import { AmountInput } from './AmountInput';
-import type { EntryDraft } from './draft';
+import { transferTo, type EntryDraft } from './draft';
 import type { ModeReport, PatchDraft } from './modes';
 import { RatePrompt } from './RatePrompt';
-import { prefsStore } from '../prefs/usePrefs';
-import { recordRecents } from './recents';
 import { AccountOption } from '../accounts/AccountOption';
 
 /** Move money between two accounts (the transfer mode of the add sheet). The command and payload are those of the former Transfers screen. */
@@ -24,11 +22,10 @@ export function TransferMode({ formId, existing, draft, patch, report }: { formI
   const basics = ledger.basics!;
   const usable = basics.accounts.filter((a) => !a.archived || a.id === existing?.fromAccountId || a.id === existing?.toAccountId);
   const { accountId: fromId, amount: fromText, toAmount: toText, when, note, status, rateId } = draft;
-  const toId = draft.toId !== '' ? draft.toId : usable.find((a) => a.id !== fromId)?.id ?? usable[0]?.id ?? '';
+  const toId = transferTo(draft, usable);
   const from = basics.accounts.find((a) => a.id === fromId);
   const to = basics.accounts.find((a) => a.id === toId);
   const sameCurrency = from !== undefined && to !== undefined && from.currency === to.currency;
-  const initialWhen = existing === undefined ? undefined : momentToInput(existing.occurredUtcMs, existing.tzOffsetMin);
   const [error, setError] = useState<string | undefined>();
   const [hint, setHint] = useState<string | undefined>();
   const [needRate, setNeedRate] = useState<{ currency: string; asOfUtcS: number } | undefined>();
@@ -52,30 +49,12 @@ export function TransferMode({ formId, existing, draft, patch, report }: { formI
   async function submit(event?: FormEvent) {
     event?.preventDefault();
     setError(undefined);
-    if (from === undefined || to === undefined) return setError(t('ledger.xfer.error.accounts'));
-    if (fromParsed === undefined || !fromParsed.ok) return setError(t('ledger.xfer.error.fromAmount'));
-    if (toParsed === undefined || !toParsed.ok) return setError(t('ledger.xfer.error.toAmount'));
-    const tzOffsetMin = existing === undefined ? deviceOffsetAt(when) : existing.tzOffsetMin;
-    const occurredUtcMs = inputToMoment(when, tzOffsetMin);
-    if (occurredUtcMs === undefined) return setError(t('ledger.tx.error.when'));
-    report.busy(true);
-    try {
-      const common = { fromAccountId: from.id, toAccountId: to.id, fromAmountMinor: fromParsed.value, toAmountMinor: toParsed.value, note, status };
-      const result = existing === undefined
-        ? await ledger.run('ledger.addTransfer', { ...common, occurredUtcMs, tzOffsetMin, fxRateId: rateId })
-        : await ledger.run('ledger.updateTransfer', { id: existing.id, changes: { ...common, fxRateId: rateId, ...(when !== initialWhen && { occurredUtcMs, tzOffsetMin }) } });
-      if (result.ok) {
-        if (ledger.fold !== undefined) prefsStore.update((p) => ({ ...p, recents: recordRecents(p.recents, ledger.fold!.id, from.id, null) }));
-        return report.done('status.transferSaved');
-      }
-      if (result.error.code === 'rate_required' && result.error.currency !== undefined) {
-        setNeedRate({ currency: result.error.currency, asOfUtcS: Number(BigInt(occurredUtcMs) / 1000n) });
-        report.rateMode(true);
-        return;
-      }
-      setError(ledger.explain(result.error.code));
-    } finally {
-      report.busy(false);
+    const result = await report.save();
+    if (result.status === 'invalid') setError(t(result.key, result.params));
+    else if (result.status === 'failed') setError(ledger.explain(result.code));
+    else if (result.status === 'rate') {
+      setNeedRate({ currency: result.currency, asOfUtcS: result.asOfUtcS });
+      report.rateMode(true);
     }
   }
 

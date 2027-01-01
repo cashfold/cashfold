@@ -52,7 +52,7 @@ test.describe('@pwa offline', () => {
     await sheet.getByLabel(/^Amount/).fill('3.00');
     await sheet.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
-    await expect(page.getByRole('status').filter({ hasText: 'Transaction saved' })).toBeVisible();
+    await expect(page.getByRole('status').filter({ hasText: 'Expense saved' })).toBeVisible();
     // The sync indicator in the navigation says that nothing can be sent now.
     await expect(page.getByRole('navigation', { name: 'Main' }).getByRole('status')).toContainText(/offline|not syncing|waiting/i);
     await context.setOffline(false);

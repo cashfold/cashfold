@@ -89,6 +89,16 @@ export function createLedgerHandlers({ open, clock, rng }: LedgerHandlerDeps): H
     'schedules.materialise': { def: materialiser.materialiseDue as unknown as AnyCommand },
   };
 
+  /** New payees and tags inside an entry get their ids here too (in `changes` for an update). */
+  const named = (entry: Record<string, unknown>): Record<string, unknown> => {
+    const withId = (label: { name: string }) => ({ name: label.name, id: newIdV7(clock.nowMs(), (n) => rng.bytes(n)) });
+    const payee = entry['newPayee'] as { name: string } | undefined;
+    const tags = entry['newTags'] as { name: string }[] | undefined;
+    return { ...entry, ...(payee && { newPayee: withId(payee) }), ...(tags && { newTags: tags.map(withId) }) };
+  };
+  const withLabelIds = (command: Record<string, unknown>): Record<string, unknown> =>
+    command['changes'] === undefined ? named(command) : { ...command, changes: named(command['changes'] as Record<string, unknown>) };
+
   const handlers: Record<string, Handlers[string]> = {};
   for (const [method, { def, mint: needsId }] of Object.entries(commands)) {
     handlers[method] = (async (args: Record<string, unknown>) => {
@@ -96,7 +106,8 @@ export function createLedgerHandlers({ open, clock, rng }: LedgerHandlerDeps): H
       const command = needsId === true && args['id'] === undefined ? { ...args, id: newIdV7(clock.nowMs(), (n) => rng.bytes(n)) } : args;
       // Dates are the device's own: a schedule falls due on the day the person's calendar says.
       const dated = method.startsWith('schedules.') && args['tzOffsetMin'] === undefined ? { ...command, tzOffsetMin: deviceOffsetMin() } : command;
-      const result = await session.commandBus.execute(def as CommandDef<unknown, unknown, DomainError>, dated);
+      const labelled = method === 'ledger.addTransaction' || method === 'ledger.updateTransaction' ? withLabelIds(dated) : dated;
+      const result = await session.commandBus.execute(def as CommandDef<unknown, unknown, DomainError>, labelled);
       // A schedule that is already due when it is created or edited makes its occurrences at once, not at the next visit.
       if (result.ok && (method === 'schedules.create' || method === 'schedules.update')) {
         await session.commandBus.execute(materialiser.materialiseDue as unknown as CommandDef<unknown, unknown, DomainError>, { fold: args['fold'], tzOffsetMin: deviceOffsetMin() }).catch(() => undefined);

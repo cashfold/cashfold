@@ -79,7 +79,12 @@ export function AttachmentField({ existing, choice, onChange }: { existing?: Tra
         <label htmlFor="attachment-file" className="block text-sm text-muted">{current === undefined ? t('ledger.attachment.add') : t('ledger.attachment.replace')}</label>
         <input id="attachment-file" type="file" className="mt-1 block w-full max-w-full" onChange={(e) => pick(e.target.files?.[0])} />
       </div>
-      {choice.file !== undefined ? <p className="mt-1 text-sm" dir="auto" data-testid="attachment-chosen">{choice.file.name}</p> : null}
+      {choice.file !== undefined ? (
+        <p className="mt-1 flex flex-wrap items-center gap-3 text-sm">
+          <span dir="auto" data-testid="attachment-chosen">{choice.file.name}</span>
+          <Button outline type="button" aria-label={t('ledger.attachment.remove.label', { name: choice.file.name })} onClick={() => onChange({ file: undefined, remove: choice.remove })}>{t('ledger.attachment.remove')}</Button>
+        </p>
+      ) : null}
       <p className="mt-1 text-sm text-muted">{t('ledger.attachment.hint', { mb: MAX_ATTACHMENT_MB })}</p>
       {error ? <p role="alert" className="mt-1 text-danger">{error}</p> : null}
     </fieldset>

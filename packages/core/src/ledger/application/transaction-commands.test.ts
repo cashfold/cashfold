@@ -4,6 +4,7 @@ import { TABLE, LABEL_FIELD } from '../domain/tables';
 import { createAccountCommands } from './account-commands';
 import { accountBalance } from './balance';
 import { RETENTION_MS, createTransactionCommands } from './transaction-commands';
+import { MAX_TAGS } from '../domain/transaction';
 import { createCategoryCommands } from './category-commands';
 
 const accounts = createAccountCommands();
@@ -194,5 +195,45 @@ describe('deleteTransaction and restoreTransaction', () => {
   it('cannot restore what is not deleted or does not exist', async () => {
     expect(await h.run(txns().restoreTransaction, { fold: h.fold, id: id(10) })).toMatchObject({ ok: false, error: { code: 'not_deleted' } });
     expect(await h.run(txns().restoreTransaction, { fold: h.fold, id: id(99) })).toMatchObject({ ok: false, error: { code: 'not_found' } });
+  });
+});
+
+describe('new payee and tags inside the write (FR-018)', () => {
+  const payee = { id: id(80), name: ' Corner bakery ' };
+  const tags = [{ id: id(90), name: 'trip' }, { id: id(91), name: 'cash' }];
+  const labels = async () => {
+    const records = await h.replica.projections.listRecords(h.fold);
+    return [80, 90, 91].map((n) => records.get(id(n))?.fields.get(LABEL_FIELD.name)?.value);
+  };
+
+  it('creates them together with the transaction', async () => {
+    const r = await add(10, { newPayee: payee, newTags: tags });
+    expect(r).toMatchObject({ ok: true, value: { payeeId: id(80), tagIds: [id(90), id(91)] } });
+    expect(await labels()).toEqual(['Corner bakery', 'trip', 'cash']);
+  });
+
+  it('adds new tags to the ones already chosen, and a new payee replaces the chosen one, on update', async () => {
+    await add(10, { newPayee: payee, newTags: [tags[0]!] });
+    const r = await h.run(txns().updateTransaction, { fold: h.fold, id: id(10), changes: { newPayee: { id: id(81), name: 'Kiosk' }, newTags: [tags[1]!] } });
+    expect(r).toMatchObject({ ok: true, value: { payeeId: id(81) } });
+    expect(r.ok && [...(r.value as { tagIds: string[] }).tagIds].sort()).toEqual([id(90), id(91)].sort());
+  });
+
+  it('leaves nothing behind when the write fails', async () => {
+    await h.run(accounts.createAccountRecord, { fold: h.fold, id: id(2), kind: 'checking', name: 'Euro', currency: 'EUR', openingBalanceMinor: 0n, openingDate: date(2026, 1, 1) });
+    for (const over of [
+      { accountId: id(2), currency: 'EUR' }, // no rate yet
+      { amountMinor: 450n }, // wrong sign
+      { categoryId: id(99) },
+      { newTags: [{ id: id(91), name: '' }] },
+    ]) expect((await add(11, { newPayee: payee, newTags: tags, ...over })).ok, JSON.stringify(Object.keys(over))).toBe(false);
+    await add(12);
+    expect((await h.run(txns().updateTransaction, { fold: h.fold, id: id(12), changes: { newPayee: payee, amountMinor: 1n } })).ok).toBe(false);
+    expect(await labels()).toEqual([undefined, undefined, undefined]);
+  });
+
+  it('counts new tags towards the limit', async () => {
+    const many = Array.from({ length: MAX_TAGS + 1 }, (_, i) => ({ id: id(100 + i), name: `t${i}` }));
+    expect(await add(10, { newTags: many })).toMatchObject({ ok: false, error: { code: 'too_many_tags' } });
   });
 });

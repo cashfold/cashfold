@@ -1,15 +1,20 @@
 'use client';
 
 import type { TransactionRow, TransferRow } from '@cashfold/core';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCore } from '../core/CoreProvider';
 import { useI18n } from '../i18n/I18nProvider';
 import { Button, ConfirmDialog, Sheet, Tabs } from '../kit';
 import { useLedger } from '../ledger/LedgerProvider';
+import { usePrivacy } from '../privacy/usePrivacy';
 import type { AddRequest } from '../shell/add-context';
 import { useStatus } from '../shell/StatusProvider';
-import { usePrefs } from '../prefs/usePrefs';
+import { prefsStore, usePrefs } from '../prefs/usePrefs';
 import { initialDraft, isDraftDirty, type EntryDraft, type EntryKind } from './draft';
 import type { ModeReport, PatchDraft } from './modes';
+import { recordRecents } from './recents';
+import { savedMessage } from './saved-message';
+import { saveEntry, type SaveDeps, type SavedSummary } from './save';
 import { TransactionMode } from './TransactionMode';
 import { TransferMode } from './TransferMode';
 import { useSheetGuard, type SheetEntry } from './useSheetGuard';
@@ -23,7 +28,9 @@ const FORM_ID = 'add-sheet-form';
 export function AddSheet({ entry, request, existing, existingTransfer, onClosed }: { entry: SheetEntry; request?: AddRequest | undefined; existing?: TransactionRow | undefined; existingTransfer?: TransferRow | undefined; onClosed: () => void }) {
   const { t, locale } = useI18n();
   const ledger = useLedger();
+  const core = useCore();
   const status = useStatus();
+  const { on: privacy } = usePrivacy();
   const recents = usePrefs((p) => p.recents);
   const editing = existing !== undefined || existingTransfer !== undefined;
   const [held, setHeld] = useState<{ initial: EntryDraft; draft: EntryDraft }>();
@@ -44,14 +51,51 @@ export function AddSheet({ entry, request, existing, existingTransfer, onClosed 
   }, []);
 
   const guard = useSheetGuard({ entry, dirty, busy, asking: confirming, onAsk: setConfirming, onClosed });
-  const report = useMemo<ModeReport>(
-    () => ({
-      busy: setBusy,
-      rateMode: setRate,
-      done: (key) => { status.notify(key); guard.close(); },
-    }),
-    [status, guard],
-  );
+
+  // A message from the last save must not lie over this sheet's buttons (FR-019).
+  useEffect(() => status.clear(), []);
+
+  function announce(saved: SavedSummary) {
+    const { accounts, categories } = ledger.basics!;
+    const message = savedMessage(saved, { accounts, categories, locale, privacy });
+    status.notify(message.key, message.params);
+  }
+
+  const lock = useRef(false);
+  async function save() {
+    const basics = ledger.basics;
+    if (basics === undefined || draft === undefined) return { status: 'ignored' } as const;
+    const fold = ledger.fold?.id;
+    const deps: SaveDeps = {
+      ...basics, fold, locale, existing, existingTransfer, lock,
+      parse: ledger.parse,
+      run: ledger.run,
+      reload: ledger.reload,
+      attach: (transaction, file) => core.call<{ ok: boolean }>('attachments.attach', { fold, transaction, ...file }),
+      detach: (transaction) => core.call<{ ok: boolean }>('attachments.remove', { fold, transaction }),
+      remember: (accountId, categoryId) => prefsStore.update((p) => ({ ...p, recents: recordRecents(p.recents, draft.foldId, accountId, categoryId) })),
+    };
+    setBusy(true);
+    try {
+      const result = await saveEntry(deps, draft);
+      if (result.status === 'saved') {
+        announce(result.summary);
+        guard.close();
+      } else if (result.status === 'attachment') {
+        // What was saved is the new baseline; only the file is still to be attached.
+        setHeld((h) => h && { initial: { ...h.draft, savedId: result.savedId, attachment: { file: undefined, remove: false } }, draft: { ...h.draft, savedId: result.savedId } });
+      }
+      return result;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // Saved already, and only its file is missing: closing says so instead of speaking of changes.
+  const partial = held !== undefined && held.draft.savedId !== undefined && dirty && !isDraftDirty(held.initial, { ...held.draft, attachment: held.initial.attachment });
+  const latest = useRef(save);
+  latest.current = save;
+  const report = useMemo<ModeReport>(() => ({ save: () => latest.current(), rateMode: setRate }), []);
 
   // An entry belongs to the Fold it was opened in: if that one is gone, there is nowhere to save it (FR-039).
   const foldGone = draft !== undefined && ledger.fold !== undefined && ledger.fold.id !== draft.foldId;
@@ -77,7 +121,7 @@ export function AddSheet({ entry, request, existing, existingTransfer, onClosed 
           <p>{t('ledger.tx.noAccounts')}</p>
         ) : (
           <div className="space-y-4">
-            {editing || rate ? null : (
+            {editing || rate || draft.savedId !== undefined ? null : (
               <Tabs value={draft.kind} onChange={(v) => patch({ kind: v as EntryKind })} label={t('ledger.add.kind.label')}
                 items={(['expense', 'income', 'transfer'] as const).map((k) => ({ value: k, label: t(`ledger.add.kind.${k}`) }))} />
             )}
@@ -88,7 +132,11 @@ export function AddSheet({ entry, request, existing, existingTransfer, onClosed 
         )}
       </Sheet>
       <ConfirmDialog
-        open={confirming} title={t('ledger.add.discard.title')} body={t('ledger.add.discard.body')} confirmLabel={t('ledger.add.discard.confirm')} cancelLabel={t('ledger.add.keepEditing')} destructive
+        open={confirming}
+        title={t(partial ? 'ledger.add.partial.title' : 'ledger.add.discard.title')}
+        body={t(partial ? 'ledger.add.partial.body' : 'ledger.add.discard.body')}
+        confirmLabel={t(partial ? 'ledger.add.partial.confirm' : 'ledger.add.discard.confirm')}
+        cancelLabel={t('ledger.add.keepEditing')} destructive
         onConfirm={guard.discard} onCancel={guard.keep}
       />
     </>

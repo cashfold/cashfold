@@ -2,13 +2,11 @@
 
 import { canTransition, labelKey, MAX_NOTE, MAX_TAGS, type TransactionRow, type TxnStatus } from '@cashfold/core';
 import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
-import { useCore } from '../core/CoreProvider';
 import { InputField, SelectField, TextareaField } from '../forms/Field';
 import { useI18n } from '../i18n/I18nProvider';
 import { Button, Chip, Combobox, ComboboxCreate, ComboboxLabel, ComboboxOption, Description, Disclosure, ErrorMessage, Field, Label, Switch, SwitchField, SelectOption } from '../kit';
 import { AttachmentField } from '../ledger/AttachmentField';
-import { deviceOffsetAt, inputToMoment, momentToInput } from '../ledger/dates';
-import { decimalsOf, degreesFromDevice, formatDegrees, parseDegrees } from '../ledger/format';
+import { degreesFromDevice, formatDegrees } from '../ledger/format';
 import { useLedger } from '../ledger/LedgerProvider';
 import { prefsStore, usePrefs } from '../prefs/usePrefs';
 import { visibleFields, type FieldGroup } from '../prefs/visible-fields';
@@ -16,7 +14,8 @@ import { AmountInput } from './AmountInput';
 import { matchCategory, type CategoryChoice, type EntryDraft } from './draft';
 import type { ModeReport, PatchDraft } from './modes';
 import { RatePrompt } from './RatePrompt';
-import { orderCategories, recordRecents } from './recents';
+import { orderCategories } from './recents';
+import { categoryNames } from './save';
 import { includesLetters } from '../i18n/collation';
 import { AccountOption } from '../accounts/AccountOption';
 
@@ -29,18 +28,16 @@ const TYPED = '~typed';
 export function TransactionMode({ formId, existing, draft, patch, report }: { formId: string; existing?: TransactionRow | undefined; draft: EntryDraft; patch: PatchDraft; report: ModeReport }) {
   const { t, locale } = useI18n();
   const ledger = useLedger();
-  const core = useCore();
   const prefs = usePrefs((p) => p);
   const basics = ledger.basics!;
   const foldId = draft.foldId;
   const kind = draft.kind === 'income' || draft.kind === 'adjustment' ? draft.kind : 'expense';
   const direction = kind === 'income' ? 'income' : 'expense';
   const usable = basics.accounts.filter((a) => !a.archived || a.id === existing?.accountId);
-  const { accountId, amount, when, payeeName, payeeText, tagNames, tagText, note, status, isRefund, isPinned, placeName, lat, lon, attachment } = draft;
+  const { accountId, amount, when, payeeName, tagNames, note, status, isRefund, isPinned, placeName, lat, lon, attachment } = draft;
   const choice = draft.category[direction];
   const account = basics.accounts.find((a) => a.id === accountId);
   const currency = account?.currency ?? basics.baseCurrency ?? 'USD';
-  const initialWhen = existing === undefined ? undefined : momentToInput(existing.occurredUtcMs, existing.tzOffsetMin);
   const [locating, setLocating] = useState(false);
   const [error, setError] = useState<string | undefined>();
   const [categoryError, setCategoryError] = useState(false);
@@ -65,8 +62,7 @@ export function TransactionMode({ formId, existing, draft, patch, report }: { fo
     for (const g of ordered.groups) options.push(option(g.root, false), ...g.children.map((c) => option(c, false)));
     return options;
   }, [basics.categories, direction, prefs.recents.categories, foldId, existing?.categoryId]);
-  // The recent copies come first in the list, so each category is matched against once.
-  const names = useMemo(() => [...new Map(categories.map((c) => [c.id, c])).values()], [categories]);
+  const names = useMemo(() => categoryNames(basics.categories, direction, existing?.categoryId), [basics.categories, direction, existing?.categoryId]);
 
   const setCategory = (next: CategoryChoice) => {
     setCategoryError(false);
@@ -82,17 +78,6 @@ export function TransactionMode({ formId, existing, draft, patch, report }: { fo
   const addTag = (name: string) => {
     patch((d) => (d.tagNames.length >= MAX_TAGS || d.tagNames.some((n) => labelKey(n) === labelKey(name)) ? { tagText: '' } : { tagNames: [...d.tagNames, name.trim()], tagText: '' }));
   };
-
-  async function labelId(method: 'ledger.createPayee' | 'ledger.createTag', list: readonly { id: string; name: string }[], name: string): Promise<string | undefined> {
-    const found = list.find((l) => labelKey(l.name) === labelKey(name));
-    if (found) return found.id;
-    const created = await ledger.run<string>(method, { name: name.trim() });
-    if (!created.ok) {
-      setError(ledger.explain(created.error.code));
-      return undefined;
-    }
-    return created.value;
-  }
 
   function locate() {
     setLocating(true);
@@ -112,86 +97,18 @@ export function TransactionMode({ formId, existing, draft, patch, report }: { fo
   async function submit(event?: FormEvent) {
     event?.preventDefault();
     setError(undefined);
-    if (account === undefined) return setError(t('ledger.tx.error.account'));
-    const parsed = ledger.parse(amount, currency);
-    if (!parsed.ok) return setError(t(`ledger.amount.${parsed.error.code}`, { decimals: decimalsOf(currency), currency }));
-    if (kind !== 'adjustment' && parsed.value <= 0n) return setError(t('ledger.tx.error.positive'));
-    if (kind === 'adjustment' && parsed.value === 0n) return setError(t('ledger.tx.error.nonzero'));
-    const signedMinor = kind === 'expense' ? -parsed.value : parsed.value;
-    const tzOffsetMin = existing === undefined ? deviceOffsetAt(when) : existing.tzOffsetMin;
-    const occurredUtcMs = inputToMoment(when, tzOffsetMin);
-    if (occurredUtcMs === undefined) return setError(t('ledger.tx.error.when'));
-
-    let categoryId = choice.id;
-    if (kind !== 'adjustment' && choice.text.trim() !== '') {
-      const matched = matchCategory(choice.text, names);
-      if (matched === undefined) return setCategoryError(true);
-      categoryId = matched;
-      setCategory({ id: matched, text: '' });
-    }
-
-    const tagList = [...tagNames];
-    if (tagText.trim() !== '' && !tagList.some((n) => labelKey(n) === labelKey(tagText.trim()))) tagList.push(tagText.trim());
-    if (tagList.length > MAX_TAGS) return setError(t('ledger.tx.error.tags', { max: MAX_TAGS }));
-    let place: { name: string; latE7: number; lonE7: number } | null = null;
-    if (placeName.trim() !== '' || lat.trim() !== '' || lon.trim() !== '') {
-      const la = parseDegrees(lat, locale, 90);
-      const lo = parseDegrees(lon, locale, 180);
-      if (lat.trim() === '' || lon.trim() === '') return setError(t('ledger.tx.error.place'));
-      if (!la.ok) return setError(t(`ledger.place.${la.error.code}`));
-      if (!lo.ok) return setError(t(`ledger.place.${lo.error.code}`));
-      place = { name: placeName.trim(), latE7: la.value, lonE7: lo.value };
-    }
-    const placeChanged = JSON.stringify(place) !== JSON.stringify(existing?.place ?? null);
-
-    report.busy(true);
-    try {
-      let payeeId: string | null = null;
-      const payee = (payeeName || payeeText).trim();
-      if (payee !== '') {
-        const id = await labelId('ledger.createPayee', basics.payees, payee);
-        if (id === undefined) return;
-        payeeId = id;
-      }
-      const tags: string[] = [];
-      for (const name of tagList) {
-        const id = await labelId('ledger.createTag', basics.tags, name);
-        if (id === undefined) return;
-        if (!tags.includes(id)) tags.push(id);
-      }
-      const common = { categoryId: kind === 'adjustment' || categoryId === '' ? null : categoryId, payeeId, tagIds: tags, note, place, status, isRefund: kind === 'income' && isRefund, isPinned };
-      const result = existing === undefined
-        ? await ledger.run('ledger.addTransaction', { accountId, direction: kind, amountMinor: signedMinor, currency, occurredUtcMs, tzOffsetMin, ...common })
-        : await ledger.run('ledger.updateTransaction', {
-          id: existing.id,
-          changes: {
-            ...common,
-            ...(accountId !== existing.accountId && { accountId, currency }),
-            ...(!placeChanged && { place: undefined }),
-            ...(signedMinor !== existing.amountMinor && { amountMinor: signedMinor }),
-            ...(when !== initialWhen && { occurredUtcMs, tzOffsetMin }),
-          },
-        });
-      if (result.ok) {
-        const id = existing?.id ?? (result.value as { id: string }).id;
-        if (ledger.fold !== undefined && (attachment.file !== undefined || attachment.remove)) {
-          const outcome = attachment.file !== undefined
-            ? await core.call<{ ok: boolean }>('attachments.attach', { fold: ledger.fold.id, transaction: id, name: attachment.file.name, mime: attachment.file.type, bytes: new Uint8Array(await attachment.file.arrayBuffer()) })
-            : await core.call<{ ok: boolean }>('attachments.remove', { fold: ledger.fold.id, transaction: id });
-          await ledger.reload();
-          if (!outcome.ok) return setError(t('ledger.attachment.error.saved'));
-        }
-        prefsStore.update((p) => ({ ...p, recents: recordRecents(p.recents, foldId, accountId, kind === 'adjustment' || categoryId === '' ? null : categoryId) }));
-        return report.done('status.transactionSaved');
-      }
-      if (result.error.code === 'rate_required' && result.error.currency !== undefined) {
-        setNeedRate({ currency: result.error.currency, asOfUtcS: Number(BigInt(occurredUtcMs) / 1000n) });
-        report.rateMode(true);
-        return;
-      }
-      setError(ledger.explain(result.error.code));
-    } finally {
-      report.busy(false);
+    setCategoryError(false);
+    resolveCategory();
+    const result = await report.save();
+    if (result.status === 'invalid') {
+      if (result.key === 'ledger.add.category.unresolved') setCategoryError(true);
+      else setError(t(result.key, result.params));
+    } else if (result.status === 'failed') setError(ledger.explain(result.code));
+    else if (result.status === 'attachment') setError(t('ledger.attachment.error.saved'));
+    else if (result.status === 'unreadable') setError(t('ledger.attachment.error.unreadable'));
+    else if (result.status === 'rate') {
+      setNeedRate({ currency: result.currency, asOfUtcS: result.asOfUtcS });
+      report.rateMode(true);
     }
   }
 
