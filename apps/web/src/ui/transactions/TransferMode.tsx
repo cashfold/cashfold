@@ -1,7 +1,7 @@
 'use client';
 
 import { canTransition, MAX_NOTE, type TransferRow, type TxnStatus } from '@cashfold/core';
-import { useState, type FormEvent } from 'react';
+import { useState, type FormEvent, type MutableRefObject } from 'react';
 import { InputField, SelectField, TextareaField } from '../forms/Field';
 import { useI18n } from '../i18n/I18nProvider';
 import { deviceOffsetAt, inputToMoment } from '../ledger/dates';
@@ -16,7 +16,7 @@ import { RatePrompt } from './RatePrompt';
 import { AccountOption } from '../accounts/AccountOption';
 
 /** Move money between two accounts (the transfer mode of the add sheet). The command and payload are those of the former Transfers screen. */
-export function TransferMode({ formId, existing, draft, patch, report }: { formId: string; existing?: TransferRow | undefined; draft: EntryDraft; patch: PatchDraft; report: ModeReport }) {
+export function TransferMode({ formId, takeFocus, existing, draft, patch, report }: { formId: string; takeFocus: MutableRefObject<boolean>; existing?: TransferRow | undefined; draft: EntryDraft; patch: PatchDraft; report: ModeReport }) {
   const { t, locale } = useI18n();
   const ledger = useLedger();
   const basics = ledger.basics!;
@@ -70,7 +70,7 @@ export function TransferMode({ formId, existing, draft, patch, report }: { formI
       <SelectField label={t('ledger.xfer.to')} value={toId} onChange={(v) => patch({ toId: v })}>
         {usable.map((a) => <AccountOption key={a.id} account={a} />)}
       </SelectField>
-      <AmountInput label={t('ledger.xfer.fromAmount')} currency={from?.currency ?? 'USD'} value={fromText} onChange={(v) => patch({ amount: v })} autoFocus />
+      <AmountInput label={t('ledger.xfer.fromAmount')} currency={from?.currency ?? 'USD'} value={fromText} onChange={(v) => patch({ amount: v })} takeFocus={takeFocus} emphasis />
       {sameCurrency ? (
         <p className="text-sm text-zinc-600 dark:text-zinc-400" data-testid="mirrored">{t('ledger.xfer.mirrored', { currency: from.currency })}</p>
       ) : (

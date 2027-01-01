@@ -18,6 +18,7 @@ import { saveEntry, type SaveDeps, type SavedSummary } from './save';
 import { TransactionMode } from './TransactionMode';
 import { TransferMode } from './TransferMode';
 import { useSheetGuard, type SheetEntry } from './useSheetGuard';
+import { isCoarsePointer } from './useTouchFocus';
 
 const FORM_ID = 'add-sheet-form';
 
@@ -52,6 +53,9 @@ export function AddSheet({ entry, request, existing, existingTransfer, onClosed 
 
   const guard = useSheetGuard({ entry, dirty, busy, asking: confirming, onAsk: setConfirming, onClosed });
 
+  // The amount takes focus when the sheet opens, never when a tab changes (FR-007). A finger editing an entry is not given the keyboard unasked.
+  const takeFocus = useRef(!(editing && isCoarsePointer()));
+
   // A message from the last save must not lie over this sheet's buttons (FR-019).
   useEffect(() => status.clear(), []);
 
@@ -73,7 +77,11 @@ export function AddSheet({ entry, request, existing, existingTransfer, onClosed 
       reload: ledger.reload,
       attach: (transaction, file) => core.call<{ ok: boolean }>('attachments.attach', { fold, transaction, ...file }),
       detach: (transaction) => core.call<{ ok: boolean }>('attachments.remove', { fold, transaction }),
-      remember: (accountId, categoryId) => prefsStore.update((p) => ({ ...p, recents: recordRecents(p.recents, draft.foldId, accountId, categoryId) })),
+      remember: (accountId, categoryId) => {
+        const direction = basics.categories.find((c) => c.id === categoryId)?.direction;
+        const same = new Set(basics.categories.filter((c) => c.direction === direction).map((c) => c.id));
+        prefsStore.update((p) => ({ ...p, recents: recordRecents(p.recents, draft.foldId, accountId, categoryId, same) }));
+      },
     };
     setBusy(true);
     try {
@@ -113,7 +121,7 @@ export function AddSheet({ entry, request, existing, existingTransfer, onClosed 
         footer={noAccounts ? null : (
           <>
             <Button plain type="button" onClick={guard.requestClose} disabled={busy}>{t('ledger.cancel')}</Button>
-            <Button type="submit" form={FORM_ID} disabled={busy}>{rate ? t('ledger.rate.save') : t('ledger.add.save')}</Button>
+            <Button type="submit" form={FORM_ID} disabled={busy || draft === undefined}>{rate ? t('ledger.rate.save') : t('ledger.add.save')}</Button>
           </>
         )}
       >
@@ -126,8 +134,8 @@ export function AddSheet({ entry, request, existing, existingTransfer, onClosed 
                 items={(['expense', 'income', 'transfer'] as const).map((k) => ({ value: k, label: t(`ledger.add.kind.${k}`) }))} />
             )}
             {draft.kind === 'transfer'
-              ? <TransferMode formId={FORM_ID} existing={existingTransfer} draft={draft} patch={patch} report={report} />
-              : <TransactionMode formId={FORM_ID} existing={existing} draft={draft} patch={patch} report={report} />}
+              ? <TransferMode formId={FORM_ID} takeFocus={takeFocus} existing={existingTransfer} draft={draft} patch={patch} report={report} />
+              : <TransactionMode formId={FORM_ID} takeFocus={takeFocus} existing={existing} draft={draft} patch={patch} report={report} />}
           </div>
         )}
       </Sheet>

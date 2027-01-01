@@ -1,10 +1,10 @@
 'use client';
 
 import { canTransition, labelKey, MAX_NOTE, MAX_TAGS, type TransactionRow, type TxnStatus } from '@cashfold/core';
-import { useMemo, useState, type FormEvent, type ReactNode } from 'react';
+import { useMemo, useState, type FormEvent, type MutableRefObject, type ReactNode } from 'react';
 import { InputField, SelectField, TextareaField } from '../forms/Field';
 import { useI18n } from '../i18n/I18nProvider';
-import { Button, Chip, Combobox, ComboboxCreate, ComboboxLabel, ComboboxOption, Description, Disclosure, ErrorMessage, Field, Label, Switch, SwitchField, SelectOption } from '../kit';
+import { Button, Chip, ChoiceChips, Combobox, ComboboxCreate, ComboboxLabel, ComboboxOption, Description, Disclosure, ErrorMessage, Field, Label, Switch, SwitchField, SelectOption } from '../kit';
 import { AttachmentField } from '../ledger/AttachmentField';
 import { degreesFromDevice, formatDegrees } from '../ledger/format';
 import { useLedger } from '../ledger/LedgerProvider';
@@ -19,13 +19,16 @@ import { categoryNames } from './save';
 import { includesLetters } from '../i18n/collation';
 import { AccountOption } from '../accounts/AccountOption';
 
-interface CategoryOption { id: string; name: string; label: string; recent: boolean }
-const NO_CATEGORY: CategoryOption = { id: '', name: '', label: '', recent: false };
+/** `parent` is set for a child listed under its parent, which shows it indented. */
+interface CategoryOption { id: string; name: string; label: string; parent?: string }
+const NO_CATEGORY: CategoryOption = { id: '', name: '', label: '' };
+/** How many recent categories are offered as one-tap choices. */
+const CHIPS = 4;
 /** The id of the stand-in option that keeps typed, unmatched text in the category field. */
 const TYPED = '~typed';
 
 /** The expense/income form of the add sheet: five essential fields, everything else under "More details" (FR-008 to FR-011, FR-020). */
-export function TransactionMode({ formId, existing, draft, patch, report }: { formId: string; existing?: TransactionRow | undefined; draft: EntryDraft; patch: PatchDraft; report: ModeReport }) {
+export function TransactionMode({ formId, takeFocus, existing, draft, patch, report }: { formId: string; takeFocus: MutableRefObject<boolean>; existing?: TransactionRow | undefined; draft: EntryDraft; patch: PatchDraft; report: ModeReport }) {
   const { t, locale } = useI18n();
   const ledger = useLedger();
   const prefs = usePrefs((p) => p);
@@ -51,18 +54,22 @@ export function TransactionMode({ formId, existing, draft, patch, report }: { fo
   const layout = visibleFields('transaction', prefs, initialValues, existing === undefined ? 'new' : 'edit');
   const [moreOpen, setMoreOpen] = useState(layout.moreOpen);
 
-  const categories = useMemo(() => {
+  const names = useMemo(() => categoryNames(basics.categories, direction, existing?.categoryId), [basics.categories, direction, existing?.categoryId]);
+  // Every category once: the recently used first, then each parent with its children under it.
+  const { categories, recent } = useMemo(() => {
     const all = basics.categories.filter((c) => c.direction === direction);
     const ordered = orderCategories(prefs.recents.categories[foldId] ?? [], all, existing?.categoryId);
-    const option = (c: { id: string; parentId: string | null; name: string }, recent: boolean): CategoryOption => {
-      const parent = c.parentId === null ? undefined : all.find((x) => x.id === c.parentId);
-      return { id: c.id, name: c.name, label: parent ? `${parent.name} › ${c.name}` : c.name, recent };
-    };
-    const options = ordered.recent.map((c) => option(c, true));
-    for (const g of ordered.groups) options.push(option(g.root, false), ...g.children.map((c) => option(c, false)));
-    return options;
-  }, [basics.categories, direction, prefs.recents.categories, foldId, existing?.categoryId]);
-  const names = useMemo(() => categoryNames(basics.categories, direction, existing?.categoryId), [basics.categories, direction, existing?.categoryId]);
+    const named = (c: { id: string }) => names.find((n) => n.id === c.id)!;
+    const used = new Set(ordered.recent.map((c) => c.id));
+    const options: CategoryOption[] = ordered.recent.map(named);
+    for (const g of ordered.groups) {
+      if (!used.has(g.root.id)) options.push(named(g.root));
+      for (const c of g.children) if (!used.has(c.id)) options.push({ ...named(c), ...(!used.has(g.root.id) && { parent: g.root.name }) });
+    }
+    return { categories: options, recent: ordered.recent.slice(0, CHIPS).map(named) };
+  }, [basics.categories, names, direction, prefs.recents.categories, foldId, existing?.categoryId]);
+  // A chip is named by its category; the parent is added only where two chips would read the same.
+  const chips = recent.map((c) => ({ id: c.id, label: recent.filter((o) => o.name === c.name).length > 1 ? c.label : c.name }));
 
   const setCategory = (next: CategoryChoice) => {
     setCategoryError(false);
@@ -115,7 +122,7 @@ export function TransactionMode({ formId, existing, draft, patch, report }: { fo
   if (needRate) return <RatePrompt {...needRate} formId={formId} onSaved={() => { setNeedRate(undefined); report.rateMode(false); void submit(); }} />;
 
   const tagLimit = tagNames.length >= MAX_TAGS;
-  const category = choice.text !== '' ? { ...NO_CATEGORY, id: TYPED, label: choice.text } : categories.find((c) => c.id === choice.id) ?? NO_CATEGORY;
+  const category = choice.text !== '' ? { ...NO_CATEGORY, id: TYPED, label: choice.text } : categories.find((c) => c.id === choice.id) ?? null; // nothing chosen selects nothing, so the list opens at the top
 
   const render: Record<string, () => ReactNode> = {
     'tx.payee': () => (
@@ -180,7 +187,7 @@ export function TransactionMode({ formId, existing, draft, patch, report }: { fo
         </p>
       ) : null}
       {kind === 'adjustment' ? <p className="font-medium">{t('ledger.kind.adjustment')}</p> : null}
-      <AmountInput label={t('ledger.tx.amount')} currency={currency} value={amount} onChange={(v) => patch({ amount: v })} autoFocus hint={kind === 'adjustment' ? t('ledger.tx.amount.signed') : undefined} />
+      <AmountInput label={t('ledger.tx.amount')} currency={currency} value={amount} onChange={(v) => patch({ amount: v })} takeFocus={takeFocus} emphasis hint={kind === 'adjustment' ? t('ledger.tx.amount.signed') : undefined} />
       <SelectField label={t('ledger.tx.account')} value={accountId} onChange={(v) => patch({ accountId: v })}>
         {usable.map((a) => <AccountOption key={a.id} account={a} />)}
       </SelectField>
@@ -189,19 +196,22 @@ export function TransactionMode({ formId, existing, draft, patch, report }: { fo
           <Label>{t('ledger.tx.category')}</Label>
           <div data-slot="control" onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) resolveCategory(); }}>
             <Combobox<CategoryOption | null>
-              options={[NO_CATEGORY, ...categories]} value={category} invalid={categoryError}
+              immediate options={[...categories, NO_CATEGORY]} value={category} invalid={categoryError}
               onChange={(o) => { if (o?.id !== TYPED) setCategory({ id: o?.id ?? '', text: '' }); }}
               onQueryChange={(q) => setCategory(q === '' ? { id: '', text: '' } : { id: '', text: q })}
               displayValue={(o) => (o === null || o.id === '' ? '' : o.label)} toggleLabel={t('ledger.add.showOptions')} placeholder={t('ledger.tx.noCategory')}
-              filter={(o, q) => o !== null && includesLetters(o.label, q)}
+              filter={(o, q) => o !== null && o.id !== '' && includesLetters(o.label, q)}
             >
               {(o) => (
                 <ComboboxOption value={o}>
-                  <ComboboxLabel>{o === null || o.id === '' ? t('ledger.tx.noCategory') : o.recent ? `${o.label} (${t('ledger.add.recent')})` : o.label}</ComboboxLabel>
+                  {o === null || o.id === '' ? <ComboboxLabel>{t('ledger.tx.noCategory')}</ComboboxLabel>
+                    : o.parent === undefined ? <ComboboxLabel>{o.label}</ComboboxLabel>
+                      : <ComboboxLabel className="ps-4"><span className="sr-only">{o.parent} › </span>{o.name}</ComboboxLabel>}
                 </ComboboxOption>
               )}
             </Combobox>
           </div>
+          {chips.length > 0 ? <div className="mt-2"><ChoiceChips label={t('ledger.add.recentCategories')} choices={chips} value={choice.text === '' ? choice.id : ''} onChoose={(id) => setCategory({ id, text: '' })} /></div> : null}
           {categoryError ? <ErrorMessage>{t('ledger.add.category.unresolved')}</ErrorMessage> : null}
         </Field>
       )}

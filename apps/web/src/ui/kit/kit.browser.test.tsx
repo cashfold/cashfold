@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import '../../app/globals.css';
 import {
-  Alert, AlertActions, AlertDescription, AlertTitle, Amount, Avatar, Badge, Button, Checkbox, CheckboxField, Chip, ComboboxCreate, ConfirmDialog, Description, Disclosure, Divider, Dropdown, DropdownButton,
+  Alert, AlertActions, AlertDescription, AlertTitle, Amount, Avatar, Badge, Button, Checkbox, CheckboxField, Chip, ChoiceChips, ComboboxCreate, ConfirmDialog, Description, Disclosure, Divider, Dropdown, DropdownButton,
   DropdownItem, DropdownLabel, DropdownMenu, EmptyState, ErrorMessage, Field, Heading, Input, Label, Listbox, ListboxLabel, ListboxOption, Notice, Progress, Radio, RadioField, RadioGroup, Select, SelectOption,
   Sheet, Stat, StatusMessage, Switch, SwitchField, Tabs, Text, Textarea, BanknotesIcon,
 } from './index';
@@ -182,5 +182,22 @@ describe('ComboboxCreate', () => {
     input.blur();
     await expect.poll(() => input.value).toBe('Kiosk');
     expect(picked).toEqual([]);
+  });
+});
+
+describe.each(['light', 'dark'] as const)('ChoiceChips (%s)', (theme) => {
+  it('is a named group of toggle buttons with 44px targets and no violations', async () => {
+    function Harness() {
+      const [value, setValue] = useState('a');
+      return <ChoiceChips label="Recent" value={value} onChoose={setValue} choices={[{ id: 'a', label: 'Fuel' }, { id: 'b', label: 'A rather long category name that has to fit' }]} />;
+    }
+    const scope = mount(<div style={{ width: '16rem' }}><Harness /></div>, theme);
+    const [first, second] = [...scope.querySelectorAll('button')] as HTMLButtonElement[];
+    expect(scope.querySelector('[role=group]')!.getAttribute('aria-label')).toBe('Recent');
+    await userEvent.click(second!);
+    expect([first!.getAttribute('aria-pressed'), second!.getAttribute('aria-pressed')]).toEqual(['false', 'true']);
+    expect(first!.getBoundingClientRect().height).toBeGreaterThanOrEqual(44);
+    expect(second!.getBoundingClientRect().right).toBeLessThanOrEqual(scope.firstElementChild!.getBoundingClientRect().right + 1);
+    expect(await violations(scope)).toEqual([]);
   });
 });

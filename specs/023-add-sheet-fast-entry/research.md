@@ -25,6 +25,8 @@ No `NEEDS CLARIFICATION` items were open. These are the design decisions, from r
 - **Finding**: Headless UI 2.2.10 enables a dialog's initial focus only when the pointer is not coarse, so nothing is focused on touch. This also causes F40.
 - **Decision**: Focus the amount explicitly. On iOS the keyboard opens only for focus made inside the tap, and the sheet mounts after a route change, so the Add tap first focuses an off-screen decimal input and the sheet moves focus to the amount when it mounts.
 - **Risk**: Must be proven on a real iPhone before PR 4 builds on it. Fallback: render the sheet synchronously in the tap and push the address afterwards.
+- **Status**: **Not proven on a device.** The spike (T027) needs a real iPhone and has not been run; the decision above is built as written, and the fallback has not been needed in emulation.
+- **Found while building**: on a coarse pointer Headless UI also focuses the dialog itself after mounting, taking focus from the amount. `focusInSheet` hands it back within that `focusin`, so there is no gap for the keyboard to close in. Check this on the iPhone too, and whether Save stays above the keyboard (F27).
 - **Limit**: A sheet opened from a link or reload has no tap, so the keyboard may stay closed on iOS.
 
 ## R5. Decimal keypad and operators

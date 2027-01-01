@@ -5,6 +5,7 @@ import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
 import { AddSheet } from './AddSheet';
 import type { SheetEntry } from './useSheetGuard';
+import { openKeyboardNow } from './useTouchFocus';
 import { AddContext, type AddApi, type AddRequest, type EditTarget } from '../shell/add-context';
 
 const TYPES = ['expense', 'income', 'transfer'] as const;
@@ -76,6 +77,7 @@ export function AddSheetHost({ children }: { children: ReactNode }) {
       next.set('new', request.type ?? 'expense');
       if (request.accountId !== undefined) next.set('account', request.accountId);
       byAdd.current = true;
+      openKeyboardNow();
       router.push(`${pathname}?${next.toString()}`);
     },
     [router, pathname],

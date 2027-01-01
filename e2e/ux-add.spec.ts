@@ -1,5 +1,5 @@
 import type { Locator, Page } from '@playwright/test';
-import { addAccount, intoApp, openAdd } from './fixtures/add.js';
+import { addAccount, addCategoryExpense, intoApp, openAdd } from './fixtures/add.js';
 import { expect, test } from './fixtures/index.js';
 import { go } from './fixtures/nav.js';
 import { chooseAccount } from './fixtures/select.js';
@@ -311,6 +311,11 @@ test.describe('@ux add sheet saves exactly once', () => {
     if ((await button.getAttribute('aria-expanded')) === 'false') await button.click();
   };
 
+  /** Three submits in one tick, as a held or bouncing Enter makes them. Key presses would reach the Add button once a fast save has closed the sheet. */
+  const submitThrice = (page: Page) => dialog(page).locator('form').evaluate((form: HTMLFormElement) => {
+    for (let i = 0; i < 3; i++) form.requestSubmit();
+  });
+
   async function ready(page: Page): Promise<void> {
     await intoApp(page);
     await addAccount(page, 'Everyday', '100.00');
@@ -318,11 +323,11 @@ test.describe('@ux add sheet saves exactly once', () => {
     await go(page, 'Transactions');
   }
 
-  test('makes one record however often Enter is pressed, and names it', async ({ page }) => {
+  test('makes one record however often the form is submitted, and names it', async ({ page }) => {
     await ready(page);
     let sheet = await openAdd(page);
     await sheet.getByLabel(/^Amount/).fill('12.50');
-    for (let i = 0; i < 3; i++) await page.keyboard.press('Enter');
+    await submitThrice(page);
     await expect(dialog(page)).toHaveCount(0);
     await expect(message(page, 'Expense saved: 12.50 USD, Everyday')).toBeVisible();
     await expect(page.getByTestId('tx-row')).toHaveCount(1);
@@ -331,7 +336,7 @@ test.describe('@ux add sheet saves exactly once', () => {
     await expect(message(page, 'Expense saved')).toHaveCount(0);
     await page.getByRole('tab', { name: 'Transfer' }).click();
     await sheet.getByLabel('Amount leaving').fill('3.00');
-    for (let i = 0; i < 3; i++) await page.keyboard.press('Enter');
+    await submitThrice(page);
     await expect(dialog(page)).toHaveCount(0);
     await expect(message(page, 'Transfer saved: 3.00 USD')).toBeVisible();
     await expect(page.getByTestId('xfer-row')).toHaveCount(1);
@@ -399,5 +404,83 @@ test.describe('@ux add sheet saves exactly once', () => {
     await sheet.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(message(page, 'Expense saved: Everyday')).toBeVisible();
     await expect(message(page, '12.50')).toHaveCount(0);
+  });
+});
+
+test.describe('@ux add sheet on a phone', () => {
+  test.use({ hasTouch: true, viewport: { width: 390, height: 844 } });
+  test.beforeEach(({ browserName }) => {
+    test.skip(browserName !== 'chromium', 'touch emulation');
+    test.setTimeout(240_000);
+  });
+
+  const dialog = (page: Page) => page.getByRole('dialog');
+  const amount = (page: Page) => dialog(page).getByLabel(/^Amount/);
+  const chips = (page: Page) => dialog(page).getByRole('group', { name: 'Recent categories' }).getByRole('button');
+  const save = (page: Page) => dialog(page).getByRole('button', { name: 'Save', exact: true });
+
+  async function ready(page: Page): Promise<void> {
+    await intoApp(page);
+    await addAccount(page, 'Everyday', '100.00');
+    await go(page, 'Transactions');
+    // The drawer that holds the navigation hands focus back to its button once it has left: wait, or it takes it from the sheet.
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.waitForFunction(() => document.querySelector('[data-leave],[data-closed]') === null);
+  }
+
+  test('records a categorised expense in four interactions, with the amount ready to type', async ({ page, expectNoA11yViolations }) => {
+    await ready(page);
+    for (const category of ['Groceries', 'Restaurants', 'Fuel', 'Parking', 'Rent or Mortgage']) await addCategoryExpense(page, '1.00', category);
+
+    await page.getByRole('button', { name: 'Add', exact: true }).first().tap(); // 1
+    await expect(amount(page)).toBeFocused();
+    await expect(amount(page)).toHaveAttribute('inputmode', 'decimal');
+    await expect(chips(page)).toHaveText(['Rent or Mortgage', 'Parking', 'Fuel', 'Restaurants']);
+    expect(await amount(page).evaluate((el) => [getComputedStyle(el).fontSize, getComputedStyle(el).fontWeight])).toEqual(['24px', '700']);
+    await page.keyboard.type('12'); // 2
+    await chips(page).filter({ hasText: 'Fuel' }).tap(); // 3
+    await expect(chips(page).filter({ hasText: 'Fuel' })).toHaveAttribute('aria-pressed', 'true');
+    await expectNoA11yViolations();
+    await save(page).tap(); // 4
+    await expect(dialog(page)).toHaveCount(0);
+    await expect(page.getByTestId('tx-row').filter({ hasText: '12.00' })).toContainText('Fuel');
+  });
+
+  test('opens the category list on tap, each category once with one mark, and keeps focus put across tabs', async ({ page }) => {
+    await ready(page);
+    await addCategoryExpense(page, '1.00', 'Groceries');
+    await openAdd(page);
+    await dialog(page).getByLabel('Category', { exact: true }).tap();
+    const options = page.getByRole('option');
+    await expect(options.first()).toHaveText(/Groceries$/);
+    await expect(page.getByRole('option', { name: /Groceries$/ })).toHaveCount(1);
+    const names = await options.allTextContents();
+    expect(new Set(names).size).toBe(names.length);
+    await page.getByRole('option', { name: /Groceries$/ }).tap(); // by name: the list is virtual, so "first" moves as it scrolls
+    await amount(page).tap(); // the list opens when the field is entered
+    await dialog(page).getByLabel('Category', { exact: true }).tap();
+    await expect(page.getByRole('option', { selected: true })).toHaveCount(1);
+    await page.keyboard.press('Escape');
+
+    await page.getByRole('tab', { name: 'Income' }).tap();
+    await expect(amount(page)).not.toBeFocused();
+    await page.getByRole('tab', { name: 'Expense' }).tap();
+    await expect(amount(page)).not.toBeFocused();
+  });
+
+  test('types a sum with the operator row without losing the field', async ({ page }) => {
+    await ready(page);
+    await openAdd(page);
+    await page.keyboard.type('12');
+    await dialog(page).getByRole('button', { name: 'Plus', exact: true }).tap();
+    await page.keyboard.type('3');
+    await expect(amount(page)).toHaveValue('12+3');
+    await expect(amount(page)).toBeFocused();
+    await expect(dialog(page).getByTestId('amount-result')).toContainText('15.00');
+    await amount(page).evaluate((el: HTMLInputElement) => el.setSelectionRange(0, 0));
+    await dialog(page).getByRole('button', { name: 'Opening bracket' }).tap();
+    await expect(amount(page)).toHaveValue('(12+3');
+    await dialog(page).getByRole('button', { name: 'Decimal mark' }).tap();
+    await expect(amount(page)).toHaveValue('(.12+3');
   });
 });

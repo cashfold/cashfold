@@ -1,20 +1,32 @@
 'use client';
 
 import { isAmountExpression } from '@cashfold/core';
-import type { ReactNode } from 'react';
+import { useRef, type MutableRefObject, type ReactNode } from 'react';
+import { flushSync } from 'react-dom';
 import { InputField } from '../forms/Field';
+import { separatorsFor } from '../i18n/i18n';
 import { useI18n } from '../i18n/I18nProvider';
+import { Button } from '../kit';
 import { decimalsOf, formatMoney } from '../ledger/format';
 import { useLedger } from '../ledger/LedgerProvider';
+import { focusInSheet, useCoarsePointer } from './useTouchFocus';
 
 /**
  * The one money input. It parses what was typed exactly: "1.239" in a two-decimal currency is an error the person sees, never a silent rounding.
  * A sum such as "12.50 + 3.20 * 2" is worked out exactly (spec 020): the sum stays in the field as typed, the result is shown in the note under the
- * field (in a polite live region), and the result is what the form saves. The keyboard is the full one, because the number pad has no operators.
+ * field (in a polite live region), and the result is what the form saves. A finger gets the decimal keypad with a row of the operators and the
+ * app language's decimal mark, which it lacks (spec 023, research R5); a mouse and keyboard get the field as it was.
  */
-export function AmountInput({ label, currency, value, onChange, hint, error, required, disabled, autoFocus }: {
+/** What the operator row inserts, with the key of each button's spoken name. The parser reads all of these. */
+const OPERATORS = [['+', 'plus'], ['−', 'minus'], ['×', 'times'], ['÷', 'divide'], ['(', 'open'], [')', 'close']] as const;
+
+export function AmountInput({ label, currency, value, onChange, hint, error, required, disabled, autoFocus, takeFocus, emphasis }: {
   label: string; currency: string; value: string; onChange: (text: string) => void; hint?: ReactNode | undefined; error?: ReactNode | undefined;
   required?: boolean | undefined; disabled?: boolean | undefined; autoFocus?: boolean;
+  /** Focused when it first mounts while this holds true, which it then clears: once per opening of a sheet. */
+  takeFocus?: MutableRefObject<boolean> | undefined;
+  /** The sheet's main amount: the most prominent value on it. */
+  emphasis?: boolean | undefined;
 }) {
   const { t, locale } = useI18n();
   const ledger = useLedger();
@@ -35,10 +47,47 @@ export function AmountInput({ label, currency, value, onChange, hint, error, req
   const note: ReactNode = sum && parsed !== undefined && parsed.ok
     ? <span aria-live="polite" aria-atomic="true" data-testid="amount-result">{t('ledger.amount.result', { amount: formatMoney(parsed.value, currency, locale) })}</span>
     : hint ?? t('ledger.amount.hint', { decimals: decimalsOf(currency) });
+  const coarse = useCoarsePointer();
+  const input = useRef<HTMLInputElement | null>(null);
+  const attach = (node: HTMLInputElement | null) => {
+    input.current = node;
+    if (node !== null && takeFocus?.current === true) {
+      takeFocus.current = false;
+      focusInSheet(node);
+    }
+  };
+
+  function insert(text: string) {
+    const field = input.current;
+    const start = field?.selectionStart ?? value.length;
+    const end = field?.selectionEnd ?? value.length;
+    // The new value is in the field before the cursor is placed after what was inserted, so the next key lands there.
+    flushSync(() => onChange(`${value.slice(0, start)}${text}${value.slice(end)}`));
+    field?.focus();
+    field?.setSelectionRange(start + text.length, start + text.length);
+  }
+
+  const mark = separatorsFor(locale).decimal;
   return (
-    <InputField
-      label={known ? `${label} (${currency})` : label} value={value} onChange={(e) => onChange(e.target.value)} inputMode="text" autoComplete="off"
-      hint={note} error={problem} {...(required ? { required: true } : {})} {...(disabled ? { disabled: true } : {})} {...(autoFocus ? { autoFocus: true } : {})}
-    />
+    <div {...(emphasis ? { className: '[&_input]:text-2xl [&_input]:font-bold [&_input]:tabular-nums' } : {})}>
+      <InputField
+        label={known ? `${label} (${currency})` : label} value={value} onChange={(e) => onChange(e.target.value)} inputMode={coarse ? 'decimal' : 'text'} autoComplete="off" ref={attach}
+        hint={note} error={problem} {...(required ? { required: true } : {})} {...(disabled ? { disabled: true } : {})} {...(autoFocus ? { autoFocus: true } : {})}
+      />
+      {coarse && !disabled ? (
+        <div className="mt-2 flex flex-wrap gap-1.5" dir="ltr">
+          {[...OPERATORS, [mark, 'decimal'] as const].map(([symbol, name]) => (
+            <Button
+              key={name} type="button" outline className="min-h-11 min-w-11" aria-label={t(`ledger.amount.op.${name}`)}
+              // The field keeps its focus, and with it the keyboard.
+              onPointerDown={(e: React.PointerEvent) => e.preventDefault()} onMouseDown={(e: React.MouseEvent) => e.preventDefault()}
+              onClick={() => insert(symbol)}
+            >
+              {symbol}
+            </Button>
+          ))}
+        </div>
+      ) : null}
+    </div>
   );
 }

@@ -51,7 +51,7 @@ export function Dialog({
               sizes[size],
               'row-start-2 w-full min-w-0 bg-white shadow-lg ring-1 ring-zinc-950/10 dark:bg-zinc-900 dark:ring-white/10 forced-colors:outline',
               sheet
-                ? 'flex max-h-[calc(100dvh-1.5rem)] flex-col rounded-t-3xl p-(--gutter) [--gutter:--spacing(5)] sm:mb-auto sm:max-h-[calc(100dvh-2rem)] sm:rounded-2xl sm:[--gutter:--spacing(8)]'
+                ? 'flex max-h-[calc(100dvh-1.5rem-var(--keyboard-inset,0px))] flex-col rounded-t-3xl p-(--gutter) [--gutter:--spacing(5)] sm:mb-auto sm:max-h-[calc(100dvh-2rem)] sm:rounded-2xl sm:[--gutter:--spacing(8)]'
                 : 'rounded-2xl p-(--gutter) [--gutter:--spacing(6)] sm:[--gutter:--spacing(8)]',
               'transition duration-100 will-change-transform data-closed:translate-y-12 data-closed:opacity-0 data-enter:ease-out data-leave:ease-in sm:data-closed:translate-y-0 sm:data-closed:data-enter:scale-95'
             )}

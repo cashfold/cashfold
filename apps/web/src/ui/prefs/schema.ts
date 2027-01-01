@@ -38,7 +38,8 @@ export interface Prefs {
 
 export const PREFS_KEY = 'cashfold.ui';
 export const MAX_PREFS_BYTES = 4096;
-const MAX_CATEGORIES_PER_FOLD = 8;
+/** Eight of each direction (ui/transactions/recents.ts). */
+const MAX_CATEGORIES_PER_FOLD = 16;
 const MAX_HINTS = 32;
 const MAX_OPTIONAL_FIELDS = 64;
 const MAX_FOLDS = 16;
