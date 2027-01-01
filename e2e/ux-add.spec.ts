@@ -1,36 +1,10 @@
-import type { Page } from '@playwright/test';
+import type { Locator } from '@playwright/test';
+import { addAccount, intoApp, openAdd } from './fixtures/add.js';
 import { expect, test } from './fixtures/index.js';
 import { go } from './fixtures/nav.js';
 import { chooseAccount } from './fixtures/select.js';
 
 // User story 1 of the redesign: record a transaction in seconds (FR-007 to FR-011, FR-020 to FR-022; SC-001, SC-002).
-
-const PASSWORD = 'correct horse battery staple';
-
-async function intoApp(page: Page): Promise<void> {
-  await page.goto('/sign-up/');
-  await page.getByLabel('Email address', { exact: true }).fill('alice@example.com');
-  await page.getByLabel('Password', { exact: true }).fill(PASSWORD);
-  await page.getByLabel('Repeat password').fill(PASSWORD);
-  await page.getByLabel('Keep everything on this device for now').uncheck();
-  await page.getByLabel('Service address').fill('https://relay.example.com');
-  await page.getByRole('button', { name: 'Create account' }).click();
-  await expect(page.getByTestId('secret-key')).toBeVisible({ timeout: 60_000 });
-  await page.getByLabel('I have saved my Secret Key').check();
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await expect(page.getByTestId('current-fold')).toHaveText('Personal');
-}
-
-async function addAccount(page: Page, name: string, opening: string, currency?: string): Promise<void> {
-  await go(page, 'Accounts');
-  await page.getByRole('button', { name: 'Add account', exact: true }).click();
-  const dialog = page.getByRole('dialog');
-  await dialog.getByLabel('Name', { exact: true }).fill(name);
-  if (currency) await dialog.getByLabel('Currency').fill(currency);
-  await dialog.getByLabel(/Opening balance/).fill(opening);
-  await dialog.getByRole('button', { name: 'Create account' }).click();
-  await expect(page.getByRole('dialog')).toHaveCount(0);
-}
 
 test.describe('@ux add sheet', () => {
   test.beforeEach(({ browserName }) => {
@@ -113,5 +87,96 @@ test.describe('@ux add sheet', () => {
     await expect(page.getByLabel(/^Amount/)).toHaveValue('7.00');
     await page.keyboard.press('Escape');
     await expect(page.getByRole('button', { name: 'Keep editing' })).toBeVisible(); // the carried amount counts as typed input
+  });
+});
+
+test.describe('@ux add sheet keeps what was typed', () => {
+  test.beforeEach(({ browserName }) => {
+    test.skip(browserName === 'webkit', 'OPFS access handles in workers are verified on Chromium and Firefox');
+    test.setTimeout(240_000);
+  });
+
+  const more = async (sheet: Locator) => {
+    const button = sheet.getByRole('button', { name: 'More details' });
+    if ((await button.getAttribute('aria-expanded')) === 'false') await button.click();
+  };
+
+  test('keeps payee, tags, attachment and each category across tabs, and records only the visible one', async ({ page }) => {
+    await intoApp(page);
+    await addAccount(page, 'Everyday', '100.00');
+    await go(page, 'Transactions');
+    const sheet = await openAdd(page);
+    await sheet.getByLabel(/^Amount/).fill('12.50');
+    await sheet.getByLabel('Category').fill('Groceries');
+    await page.getByRole('option', { name: /Groceries$/ }).click();
+    await more(sheet);
+    await sheet.getByLabel('Payee').fill('Corner bakery'); // typed, never picked
+    await sheet.getByLabel(/^Tags/).fill('holiday');
+    await sheet.getByLabel('Note').focus();
+    await expect.soft(sheet.getByLabel('Payee'), 'payee before tabs').toHaveValue('Corner bakery');
+    await sheet.locator('input[type="file"]').setInputFiles({ name: 'receipt.txt', mimeType: 'text/plain', buffer: Buffer.from('ten') });
+
+    await page.getByRole('tab', { name: 'Income' }).click();
+    await expect.soft(sheet.getByLabel('Payee'), 'payee on Income').toHaveValue('Corner bakery');
+    await expect(sheet.getByLabel('Category')).toHaveValue('');
+    await page.getByRole('tab', { name: 'Transfer' }).click();
+    await expect(sheet.getByLabel('Amount leaving')).toHaveValue('12.50');
+    await page.getByRole('tab', { name: 'Expense' }).click();
+
+    await expect(sheet.getByLabel('Category')).toHaveValue('Food & Drink › Groceries');
+    await expect(sheet.getByLabel('Payee')).toHaveValue('Corner bakery');
+    await expect(sheet.getByRole('button', { name: 'Remove tag holiday' })).toBeVisible();
+    await expect(sheet.getByTestId('attachment-chosen')).toHaveText('receipt.txt');
+
+    // Income has its own category and none of the expense's: saving income records what income shows.
+    await page.getByRole('tab', { name: 'Income' }).click();
+    await sheet.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    const row = page.getByTestId('tx-row');
+    await expect(row).toHaveCount(1);
+    await expect(row).toContainText('Corner bakery');
+    await expect(row).not.toContainText('Groceries');
+  });
+
+  test('saves typed category text only when it stands for one category', async ({ page }) => {
+    await intoApp(page);
+    await addAccount(page, 'Everyday', '100.00');
+    await go(page, 'Transactions');
+    const sheet = await openAdd(page);
+    await sheet.getByLabel(/^Amount/).fill('4.00');
+    const category = sheet.getByLabel('Category');
+
+    for (const text of ['zzzz', 'o']) {
+      await category.fill(text);
+      await sheet.getByLabel(/^Amount/).focus();
+      await sheet.getByRole('button', { name: 'Save' }).click();
+      await expect(sheet.getByText('Pick a category from the list, or clear the text.')).toBeVisible();
+      await expect(category).toHaveValue(text);
+    }
+
+    await category.fill('grocer');
+    await sheet.getByLabel(/^Amount/).focus();
+    await expect(category).toHaveValue('Food & Drink › Groceries');
+    await sheet.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByTestId('tx-row')).toContainText('Groceries');
+  });
+
+  test('saves a new payee and a new tag that were typed but not picked', async ({ page }) => {
+    await intoApp(page);
+    await addAccount(page, 'Everyday', '100.00');
+    await go(page, 'Transactions');
+    const sheet = await openAdd(page);
+    await sheet.getByLabel(/^Amount/).fill('4.00');
+    await more(sheet);
+    await sheet.getByLabel('Payee').fill('Kiosk');
+    await sheet.getByLabel(/^Tags/).fill('cash');
+    await sheet.getByLabel(/^Amount/).focus(); // leaving the field, which closes its list
+    await sheet.getByRole('button', { name: 'Save' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page.getByTestId('tx-row')).toContainText('Kiosk');
+    await page.getByTestId('tx-row').getByRole('button', { name: /Kiosk/ }).first().click();
+    await more(page.getByRole('dialog'));
+    await expect(page.getByRole('dialog').getByRole('button', { name: 'Remove tag cash' })).toBeVisible();
   });
 });

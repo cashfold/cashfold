@@ -1189,6 +1189,7 @@
   "status.accountArchived": "Рахунок архівовано",
   "status.deleted": "Переміщено до «Нещодавно видалені»",
   "status.restored": "Відновлено",
+  "ledger.add.category.unresolved": "Виберіть категорію зі списку або очистьте текст.",
   "ledger.add.title": "Додати транзакцію",
   "ledger.add.edit": "Редагувати транзакцію",
   "ledger.add.more": "Більше подробиць",

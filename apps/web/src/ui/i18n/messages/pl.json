@@ -1189,6 +1189,7 @@
   "status.accountArchived": "Konto zarchiwizowano",
   "status.deleted": "Przeniesiono do sekcji „Niedawno usunięte”",
   "status.restored": "Przywrócono",
+  "ledger.add.category.unresolved": "Wybierz kategorię z listy albo wyczyść tekst.",
   "ledger.add.title": "Dodaj transakcję",
   "ledger.add.edit": "Edytuj transakcję",
   "ledger.add.more": "Więcej szczegółów",

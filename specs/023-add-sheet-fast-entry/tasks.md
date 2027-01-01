@@ -26,18 +26,18 @@ description: "Task list for fast and safe entry in the add sheet"
 
 **Purpose**: a known baseline and shared test helpers.
 
-- [ ] T001 Run `pnpm install` and `pnpm verify`, then `pnpm exec playwright test -c e2e/playwright.config.ts e2e/ux-add.spec.ts --project=chromium --workers=3`. Record any failure that exists before this work in specs/023-add-sheet-fast-entry/quickstart.md
-- [ ] T002 Move `intoApp` and `addAccount` out of `e2e/ux-add.spec.ts` into a new `e2e/fixtures/add.ts`, add helpers `addCategoryExpense(page, amount, category)` and `openAdd(page)`, and import them in `e2e/ux-add.spec.ts`
+- [X] T001 Run `pnpm install` and `pnpm verify`, then `pnpm exec playwright test -c e2e/playwright.config.ts e2e/ux-add.spec.ts --project=chromium --workers=3`. Record any failure that exists before this work in specs/023-add-sheet-fast-entry/quickstart.md
+- [X] T002 Move `intoApp` and `addAccount` out of `e2e/ux-add.spec.ts` into a new `e2e/fixtures/add.ts`, add helpers `addCategoryExpense(page, amount, category)` and `openAdd(page)`, and import them in `e2e/ux-add.spec.ts`
 
 ## Phase 2: Foundational (blocks all stories)
 
 **Purpose**: one draft owned by the sheet (research R1). Ships in PR 1 with the first half of User Story 2.
 
-- [ ] T003 Write failing unit tests in `UI/transactions/draft.test.ts`: `initialDraft` for new, edited expense, edited income, edited adjustment and edited transfer; `isDraftDirty` is false right after opening and true after any change, including a change on a hidden kind; switching kind keeps every value; category is held separately for expense and income
-- [ ] T004 Create `UI/transactions/draft.ts` (pure, no React). `EntryDraft` holds: kind (`expense` | `income` | `transfer` | `adjustment`); shared amount text, date-time, account id (a transfer's "from"), note, status; per direction (expense, income) a category that is either a chosen id or unresolved typed text; payee name and payee text, tag names and tag text, place name, latitude, longitude, isRefund, isPinned, attachment `{file, remove}`; transfer `toId`, arriving amount text, rate id; `savedId` (optional). Export `initialDraft(...)` and `isDraftDirty(initial, current)` (derived, reuse `isDirty` in `UI/transactions/dirty.ts`) The draft also records the id of the Fold it was opened in.
-- [ ] T005 In `UI/transactions/AddSheet.tsx` hold the draft in one `useState`, pass `draft` and `setDraft` to both modes, and derive dirtiness from `isDraftDirty`. Delete the `dirty`, `latest` and `carried` state and the line in the Tabs `onChange` that sets `dirty.current = false`. In `UI/transactions/modes.ts` remove `Carry`, `dirty` and `carry` from `ModeReport` (FR-011, FR-024)
-- [ ] T006 Make `UI/transactions/TransactionMode.tsx` read and write only the draft (remove its value `useState`s and the effect that clears the category when `kind` changes)
-- [ ] T007 Make `UI/transactions/TransferMode.tsx` read and write only the draft; "from" is the draft's account id. Then run `pnpm exec vitest run apps/web/src/ui/transactions` and `e2e/ux-add.spec.ts`
+- [X] T003 Write failing unit tests in `UI/transactions/draft.test.ts`: `initialDraft` for new, edited expense, edited income, edited adjustment and edited transfer; `isDraftDirty` is false right after opening and true after any change, including a change on a hidden kind; switching kind keeps every value; category is held separately for expense and income
+- [X] T004 Create `UI/transactions/draft.ts` (pure, no React). `EntryDraft` holds: kind (`expense` | `income` | `transfer` | `adjustment`); shared amount text, date-time, account id (a transfer's "from"), note, status; per direction (expense, income) a category that is either a chosen id or unresolved typed text; payee name and payee text, tag names and tag text, place name, latitude, longitude, isRefund, isPinned, attachment `{file, remove}`; transfer `toId`, arriving amount text, rate id; `savedId` (optional). Export `initialDraft(...)` and `isDraftDirty(initial, current)` (derived, reuse `isDirty` in `UI/transactions/dirty.ts`) The draft also records the id of the Fold it was opened in.
+- [X] T005 In `UI/transactions/AddSheet.tsx` hold the draft in one `useState`, pass `draft` and `setDraft` to both modes, and derive dirtiness from `isDraftDirty`. Delete the `dirty`, `latest` and `carried` state and the line in the Tabs `onChange` that sets `dirty.current = false`. In `UI/transactions/modes.ts` remove `Carry`, `dirty` and `carry` from `ModeReport` (FR-011, FR-024)
+- [X] T006 Make `UI/transactions/TransactionMode.tsx` read and write only the draft (remove its value `useState`s and the effect that clears the category when `kind` changes)
+- [X] T007 Make `UI/transactions/TransferMode.tsx` read and write only the draft; "from" is the draft's account id. Then run `pnpm exec vitest run apps/web/src/ui/transactions` and `e2e/ux-add.spec.ts`
 
 ## Phase 3: User Story 2 - Nothing typed is lost or dropped (P1)
 
@@ -48,11 +48,11 @@ description: "Task list for fast and safe entry in the add sheet"
 
 ### Keep what was typed (PR 1: F4, F5, F6, F17)
 
-- [ ] T008 [P] [US2] Write failing tests in `UI/transactions/draft.test.ts` for `matchCategory(text, options)`: (1) the category whose own name or `Parent › Child` label equals the text, if only one; (2) else the only category containing the text; (3) else unresolved, including two categories with the same name under different parents
-- [ ] T009 [P] [US2] Add Playwright tests to `e2e/ux-add.spec.ts`: payee, tag and attachment survive a switch to Transfer and back; Expense and Income keep their own category; a new payee and a new tag typed but not picked are saved; typed text matching one category saves it; text matching two or none saves nothing and stays in the field; details typed on a hidden tab are not recorded
-- [ ] T010 [US2] Implement `matchCategory` in `UI/transactions/draft.ts` using `includesLetters` from `UI/i18n/collation` and `labelKey` from `@cashfold/core`
-- [ ] T011 [US2] In `UI/transactions/TransactionMode.tsx` apply `matchCategory` when the category field loses focus and again in `submit`. Pass `onQueryChange` to the kit `Combobox`; hold unresolved text as a sentinel option so the input keeps showing it; block the save with new message `ledger.add.category.unresolved` (pick a category or clear the text) shown at the field with the kit `ErrorMessage` (FR-009)
-- [ ] T012 [US2] In `UI/kit/combobox-create.tsx` commit the typed text as the value when focus leaves the control, so it survives Headless UI's reset on close; in `UI/transactions/TransactionMode.tsx` a committed tag becomes a chip (respect `MAX_TAGS`, no duplicates by `labelKey`) and a committed payee stays in the field (FR-010). Add a case to `UI/kit/kit.browser.test.tsx`
+- [X] T008 [P] [US2] Write failing tests in `UI/transactions/draft.test.ts` for `matchCategory(text, options)`: (1) the category whose own name or `Parent › Child` label equals the text, if only one; (2) else the only category containing the text; (3) else unresolved, including two categories with the same name under different parents
+- [X] T009 [P] [US2] Add Playwright tests to `e2e/ux-add.spec.ts`: payee, tag and attachment survive a switch to Transfer and back; Expense and Income keep their own category; a new payee and a new tag typed but not picked are saved; typed text matching one category saves it; text matching two or none saves nothing and stays in the field; details typed on a hidden tab are not recorded
+- [X] T010 [US2] Implement `matchCategory` in `UI/transactions/draft.ts` using `includesLetters` from `UI/i18n/collation` and `labelKey` from `@cashfold/core`
+- [X] T011 [US2] In `UI/transactions/TransactionMode.tsx` apply `matchCategory` when the category field loses focus and again in `submit`. Pass `onQueryChange` to the kit `Combobox`; hold unresolved text as a sentinel option so the input keeps showing it; block the save with new message `ledger.add.category.unresolved` (pick a category or clear the text) shown at the field with the kit `ErrorMessage` (FR-009)
+- [X] T012 [US2] In `UI/kit/combobox-create.tsx` commit the typed text as the value when focus leaves the control, so it survives Headless UI's reset on close; in `UI/transactions/TransactionMode.tsx` a committed tag becomes a chip (respect `MAX_TAGS`, no duplicates by `labelKey`) and a committed payee stays in the field (FR-010). Add a case to `UI/kit/kit.browser.test.tsx`
 
 ### Guard every way of closing (PR 2: F7, F18, F22, F34, F40, F41)
 

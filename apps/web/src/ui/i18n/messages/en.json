@@ -1166,6 +1166,7 @@
   "status.accountArchived": "Account archived",
   "status.deleted": "Moved to Recently deleted",
   "status.restored": "Restored",
+  "ledger.add.category.unresolved": "Pick a category from the list, or clear the text.",
   "ledger.add.title": "Add transaction",
   "ledger.add.edit": "Edit transaction",
   "ledger.add.more": "More details",

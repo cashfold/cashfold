@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import '../../app/globals.css';
 import {
-  Alert, AlertActions, AlertDescription, AlertTitle, Amount, Avatar, Badge, Button, Checkbox, CheckboxField, Chip, ConfirmDialog, Description, Disclosure, Divider, Dropdown, DropdownButton,
+  Alert, AlertActions, AlertDescription, AlertTitle, Amount, Avatar, Badge, Button, Checkbox, CheckboxField, Chip, ComboboxCreate, ConfirmDialog, Description, Disclosure, Divider, Dropdown, DropdownButton,
   DropdownItem, DropdownLabel, DropdownMenu, EmptyState, ErrorMessage, Field, Heading, Input, Label, Listbox, ListboxLabel, ListboxOption, Notice, Progress, Radio, RadioField, RadioGroup, Select, SelectOption,
   Sheet, Stat, StatusMessage, Switch, SwitchField, Tabs, Text, Textarea, BanknotesIcon,
 } from './index';
@@ -151,5 +151,36 @@ describe.each(['light', 'dark'] as const)('kit in the %s theme', (theme) => {
     await userEvent.keyboard('{ArrowRight}');
     await new Promise((r) => setTimeout(r, 100));
     expect(el.textContent).toContain('Panel b');
+  });
+});
+
+describe('ComboboxCreate', () => {
+  function Harness({ picked }: { picked: string[] }) {
+    const [value, setValue] = useState<string | null>(null);
+    return (
+      <>
+        <ComboboxCreate options={['Bakery']} value={value} aria-label="Payee" toggleLabel="Show" createLabel={(q) => `Create ${q}`}
+          onChange={(v) => { if (v !== null) { picked.push(v); setValue(v); } }} />
+        <Button>Elsewhere</Button>
+      </>
+    );
+  }
+
+  it('commits typed text when focus leaves, and not after Escape', async () => {
+    const picked: string[] = [];
+    const scope = mount(<Harness picked={picked} />, 'light');
+    const input = scope.querySelector('input')!;
+    await userEvent.fill(input, 'Kiosk');
+    await userEvent.keyboard('{Tab}');
+    (document.activeElement as HTMLElement).blur();
+    await expect.poll(() => input.value).toBe('Kiosk');
+    expect(picked.at(-1)).toBe('Kiosk');
+
+    picked.length = 0;
+    await userEvent.fill(input, 'Other');
+    await userEvent.keyboard('{Escape}');
+    input.blur();
+    await expect.poll(() => input.value).toBe('Kiosk');
+    expect(picked).toEqual([]);
   });
 });
