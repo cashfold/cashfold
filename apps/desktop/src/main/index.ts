@@ -235,7 +235,10 @@ async function main(): Promise<void> {
   const badge = createBadge({
     platform: process.platform,
     setBadgeCount: (count) => void app.setBadgeCount(count),
-    setOverlay: (image, description) => mainWindow?.setOverlayIcon(image, description),
+    // The badge is also cleared on the way out, when the window is already destroyed: touching it then throws, and the app never finishes quitting.
+    setOverlay: (image, description) => {
+      if (mainWindow !== undefined && !mainWindow.isDestroyed()) mainWindow.setOverlayIcon(image, description);
+    },
     image: (name) => imageAt('badges', `${name}.png`),
     labels: () => labelsFor(language),
   });
