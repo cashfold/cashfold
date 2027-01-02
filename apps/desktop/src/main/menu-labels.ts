@@ -1,6 +1,6 @@
 import { SHELL_LANGUAGES, type ShellLanguage } from '@cashfold/platform';
 
-// The words the shell itself shows: the text-field menu and the start-up error dialog. Everything else in the window is the web app's, which
+// The words the shell itself shows: the text-field menu, the start-up error dialog and the question about an unsaved entry. Everything else in the window is the web app's, which
 // follows the language chosen there. The macOS app menu's items are roles, and the operating system already writes those.
 
 export interface ShellLabels {
@@ -16,6 +16,11 @@ export interface ShellLabels {
   readonly recentFolds: string;
   /** The accessible description of the taskbar count on Windows. */
   readonly badgeDescription: (count: number) => string;
+  // Asked when the window closes or the app quits over an unsaved entry; the same words as the add sheet's own question.
+  readonly discardTitle: string;
+  readonly discardDetail: string;
+  readonly discardConfirm: string;
+  readonly keepEditing: string;
   readonly notWritableTitle: string;
   readonly notWritableDetail: (folder: string) => string;
 }
@@ -32,6 +37,10 @@ const LABELS: Readonly<Record<ShellLanguage, ShellLabels>> = {
     trayQuit: 'Quit',
     recentFolds: 'Recent Folds',
     badgeDescription: (count) => `${count} waiting for confirmation`,
+    discardTitle: 'Discard your changes?',
+    discardDetail: 'What you entered has not been saved.',
+    discardConfirm: 'Discard',
+    keepEditing: 'Keep editing',
     notWritableTitle: 'Cashfold cannot save your data here',
     notWritableDetail: (folder) =>
       `The folder that holds your data is not writable:\n\n${folder}\n\nYour data has not been changed. Check that the folder and its disk are not read-only and that you may write to them, then start Cashfold again.`,
@@ -47,6 +56,10 @@ const LABELS: Readonly<Record<ShellLanguage, ShellLabels>> = {
     trayQuit: 'Вийти',
     recentFolds: 'Останні простори',
     badgeDescription: (count) => `Очікують підтвердження: ${count}`,
+    discardTitle: 'Відкинути зміни?',
+    discardDetail: 'Те, що ви ввели, не збережено.',
+    discardConfirm: 'Відкинути',
+    keepEditing: 'Продовжити редагування',
     notWritableTitle: 'Cashfold не може зберегти ваші дані тут',
     notWritableDetail: (folder) =>
       `Папка з вашими даними недоступна для запису:\n\n${folder}\n\nВаші дані не змінено. Переконайтеся, що папка й диск не лише для читання і що у вас є право запису, а потім запустіть Cashfold знову.`,
@@ -62,6 +75,10 @@ const LABELS: Readonly<Record<ShellLanguage, ShellLabels>> = {
     trayQuit: 'Zakończ',
     recentFolds: 'Ostatnie przestrzenie',
     badgeDescription: (count) => `Oczekujące na potwierdzenie: ${count}`,
+    discardTitle: 'Odrzucić zmiany?',
+    discardDetail: 'To, co wpisano, nie zostało zapisane.',
+    discardConfirm: 'Odrzuć',
+    keepEditing: 'Kontynuuj edycję',
     notWritableTitle: 'Cashfold nie może tutaj zapisać Twoich danych',
     notWritableDetail: (folder) =>
       `Folder z Twoimi danymi nie jest zapisywalny:\n\n${folder}\n\nTwoje dane nie zostały zmienione. Sprawdź, czy folder i dysk nie są tylko do odczytu oraz czy masz prawo zapisu, a następnie uruchom Cashfold ponownie.`,

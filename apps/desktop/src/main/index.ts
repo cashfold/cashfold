@@ -92,6 +92,7 @@ async function main(): Promise<void> {
   // a tray or menu-bar item can bring the app back. Read at each close, so a change in Settings applies at once.
   const background = createBackgroundMode({ enabled: () => keepsRunningWhenClosed(store.get(), capabilities().statusItem) });
   app.on('before-quit', () => background.markQuitting());
+  // Everything torn down for a quit waits for `will-quit`: on `before-quit` a window can still refuse (an unsaved entry), and the app then goes on.
 
   app.on('window-all-closed', () => {
     if (background.quitWhenAllClosed(process.platform)) app.quit();
@@ -102,7 +103,7 @@ async function main(): Promise<void> {
   // The colours, set before any window exists so the first frame is already in the right theme.
   const appearance = createAppearance({ nativeTheme, store });
   appearance.start();
-  app.on('before-quit', () => store.flush());
+  app.on('will-quit', () => store.flush());
   // The frame: the app's own bar on macOS and Windows, the translucent material where the system has one, switched off live when transparency is reduced.
   const frame = createFrame({ platform: process.platform, translucency: () => capabilities().translucency, isDark: () => appearance.isDark(), setTransparent: (on) => appearance.setTransparent(on) });
   appearance.onChange(() => frame.refresh());
@@ -191,7 +192,7 @@ async function main(): Promise<void> {
     releaseBase: RELEASE_PAGE_BASE,
     pinnedDownloadBase: downloadBase,
   });
-  app.on('before-quit', () => updates.stop());
+  app.on('will-quit', () => updates.stop());
 
   // What the page last said about its session. A hint: the shell holds nothing sensitive either way.
   let pageSession: 'locked' | 'unlocked' = 'locked';
@@ -210,7 +211,7 @@ async function main(): Promise<void> {
     },
   });
   systemEvents.start();
-  app.on('before-quit', () => systemEvents.stop());
+  app.on('will-quit', () => systemEvents.stop());
   exposeTestHook('emitPower', (event: 'lock-screen' | 'suspend' | 'resume') => powerMonitor.emit(event));
 
   const settingsOf = (): DesktopSettings => {
@@ -267,7 +268,7 @@ async function main(): Promise<void> {
     appName: APP_NAME,
     perform,
   });
-  app.on('before-quit', () => {
+  app.on('will-quit', () => {
     badge.clear();
     presence.dispose();
   });
@@ -286,7 +287,7 @@ async function main(): Promise<void> {
   });
   exposeTestHook('intakeQueued', () => intake.queued());
   exposeTestHook('incomingReady', () => incomingReady);
-  app.on('before-quit', () => intake.clear());
+  app.on('will-quit', () => intake.clear());
   app.on('second-instance', (_event, argv) => {
     for (const argument of argv.slice(1)) intake.accept(argument);
     const action = parseLaunchAction(argv);

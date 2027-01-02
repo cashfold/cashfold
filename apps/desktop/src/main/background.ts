@@ -18,6 +18,8 @@ export interface BackgroundMode {
   /** Quit was chosen (or the system is quitting the app): from now on closing really closes. */
   markQuitting(): void;
   isQuitting(): boolean;
+  /** The quit was called off (the person kept an unsaved entry): closing hides the window again. */
+  cancelQuit(): void;
   /** True when closing the window should hide it. */
   keepsRunning(): boolean;
   /** Call from the window's `close` event. Returns true when the close was turned into a hide. */
@@ -36,6 +38,9 @@ export function createBackgroundMode({ enabled }: { enabled: () => boolean }): B
       quitting = true;
     },
     isQuitting: () => quitting,
+    cancelQuit: () => {
+      quitting = false;
+    },
     keepsRunning,
     handleClose(event, window) {
       if (!keepsRunning()) return false;

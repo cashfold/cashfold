@@ -1,5 +1,5 @@
 import { join } from 'node:path';
-import { app, BrowserWindow, nativeImage, type BrowserWindowConstructorOptions } from 'electron';
+import { app, BrowserWindow, dialog, nativeImage, type BrowserWindowConstructorOptions } from 'electron';
 import { CHANNELS, type ShellLanguage } from '@cashfold/platform';
 import { APP_NAME, APP_ORIGIN } from './identity';
 import type { Appearance } from './appearance';
@@ -12,6 +12,8 @@ import { lockDownContents } from './security';
 import { installShortcuts } from './shortcuts';
 import { exposeTestHook } from './test-hooks';
 import { installTextMenu } from './text-menu';
+import { labelsFor } from './menu-labels';
+import { guardUnload } from './unload-guard';
 
 export interface WindowDeps {
   readonly store: DesktopStateStore;
@@ -88,6 +90,15 @@ export function createMainWindow(deps: WindowDeps): BrowserWindow {
   win.on('close', (event) => {
     deps.background.handleClose(event, win);
     deps.store.flush();
+  });
+  guardUnload(win.webContents, {
+    confirmDiscard: () => {
+      // A hidden window can be asked to quit from the tray: the question is about what is in it, so it comes back first.
+      deps.background.reveal(win);
+      const labels = labelsFor(deps.language());
+      return dialog.showMessageBoxSync(win, { type: 'question', message: labels.discardTitle, detail: labels.discardDetail, buttons: [labels.keepEditing, labels.discardConfirm], defaultId: 0, cancelId: 0, noLink: true }) === 1;
+    },
+    stay: () => deps.background.cancelQuit(),
   });
 
   const devOrigin = deps.devUrl === undefined ? [] : [new URL(deps.devUrl).origin];
