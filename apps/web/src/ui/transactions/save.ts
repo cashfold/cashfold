@@ -48,8 +48,8 @@ export type SaveResult =
   | { readonly status: 'invalid'; readonly errors: readonly FieldError[] }
   | { readonly status: 'failed'; readonly code: string }
   | { readonly status: 'rate'; readonly currency: string; readonly asOfUtcS: number }
-  /** The record is saved, its file is not attached or removed. */
-  | { readonly status: 'attachment'; readonly savedId: string }
+  /** The record is saved, its file is not attached, or with `removal` not taken off. */
+  | { readonly status: 'attachment'; readonly savedId: string; readonly removal: boolean }
   | { readonly status: 'unreadable' }
   /** Nothing was done: a save is already running, or the Fold is another one. */
   | { readonly status: 'ignored' };
@@ -72,6 +72,9 @@ function rateOrFailure(outcome: Extract<Outcome<unknown>, { ok: false }>, occurr
   const { code, currency } = outcome.error;
   return code === 'rate_required' && currency !== undefined ? { status: 'rate', currency, asOfUtcS: Number(BigInt(occurredUtcMs) / 1000n) } : { status: 'failed', code };
 }
+
+/** The record is written by now: lists that cannot be read again must not make the save look failed, or saving again would add a second one. */
+const reload = (deps: SaveDeps) => deps.reload().catch(() => undefined);
 
 async function saveTransaction(deps: SaveDeps, draft: EntryDraft): Promise<SaveResult> {
   const { existing, locale } = deps;
@@ -151,7 +154,7 @@ async function saveTransaction(deps: SaveDeps, draft: EntryDraft): Promise<SaveR
   const savedId = id ?? (outcome.value as { id: string }).id;
   deps.remember(draft.accountId, categoryId);
   // The lists are read again in the background after an entry; a new name must be there before the next entry looks for it.
-  if (newPayee !== undefined || newTags.length > 0) await deps.reload();
+  if (newPayee !== undefined || newTags.length > 0) await reload(deps);
 
   if (file !== undefined || remove) {
     let attached = false;
@@ -160,8 +163,8 @@ async function saveTransaction(deps: SaveDeps, draft: EntryDraft): Promise<SaveR
     } catch {
       attached = false;
     }
-    await deps.reload();
-    if (!attached) return { status: 'attachment', savedId };
+    await reload(deps);
+    if (!attached) return { status: 'attachment', savedId, removal: file === undefined };
   }
   return { status: 'saved', summary: { kind, amountMinor: parsed.value, currency, accountId: draft.accountId, categoryId } };
 }

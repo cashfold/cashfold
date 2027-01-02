@@ -13,7 +13,7 @@ import { subscribeOverlays } from './overlay-signal';
 import { isApplePlatform } from '../palette/palette-keys';
 
 /** N opens a new entry in a browser only, so it is not in the shortcut table the desktop shell is checked against. */
-const NEW_ENTRY: Pick<HelpShortcut, 'id' | 'keys'> = { id: 'new-entry', keys: { mac: { modifiers: [], key: 'N' }, other: { modifiers: [], key: 'N' } } };
+const NEW_ENTRY: Pick<HelpShortcut, 'id' | 'keys'> = { id: 'new-transaction', keys: { mac: { modifiers: [], key: 'N' }, other: { modifiers: [], key: 'N' } } };
 
 function ShortcutGroup({ title, shortcuts, platform, t }: { title: string; shortcuts: readonly Pick<HelpShortcut, 'id' | 'keys'>[]; platform: DesktopPlatform; t: Translate }) {
   const id = useId();

@@ -12,15 +12,15 @@ import { useLedger } from '../ledger/LedgerProvider';
 import { amountProblem } from './draft';
 import { focusInSheet, useCoarsePointer } from './useTouchFocus';
 
+/** The operator row: what a button shows, the key of its spoken name, and what it inserts. A minus in front of a number must be the ASCII one. */
+export const OPERATORS = [['+', 'plus', '+'], ['−', 'minus', '-'], ['×', 'times', '×'], ['÷', 'divide', '÷'], ['(', 'open', '('], [')', 'close', ')']] as const;
+
 /**
  * The one money input. It parses what was typed exactly: "1.239" in a two-decimal currency is an error the person sees, never a silent rounding.
  * A sum such as "12.50 + 3.20 * 2" is worked out exactly (spec 020): the sum stays in the field as typed, the result is shown in the note under the
  * field (in a polite live region), and the result is what the form saves. A finger gets the decimal keypad with a row of the operators and the
  * app language's decimal mark, which it lacks (spec 023, research R5); a mouse and keyboard get the field as it was.
  */
-/** What the operator row inserts, with the key of each button's spoken name. The parser reads all of these. */
-const OPERATORS = [['+', 'plus'], ['−', 'minus'], ['×', 'times'], ['÷', 'divide'], ['(', 'open'], [')', 'close']] as const;
-
 export function AmountInput({ label, currency, value, onChange, hint, error, required, disabled, autoFocus, takeFocus, emphasis }: {
   label: string; currency: string; value: string; onChange: (text: string) => void; hint?: ReactNode | undefined; error?: ReactNode | undefined;
   required?: boolean | undefined; disabled?: boolean | undefined; autoFocus?: boolean;
@@ -74,12 +74,12 @@ export function AmountInput({ label, currency, value, onChange, hint, error, req
       />
       {coarse && !disabled ? (
         <div className="mt-2 flex flex-wrap gap-1.5" dir="ltr">
-          {[...OPERATORS, [mark, 'decimal'] as const].map(([symbol, name]) => (
+          {[...OPERATORS, [mark, 'decimal', mark] as const].map(([symbol, name, inserted]) => (
             <Button
               key={name} type="button" outline className="min-h-11 min-w-11" aria-label={t(`ledger.amount.op.${name}`)}
               // The field keeps its focus, and with it the keyboard.
               onPointerDown={(e: React.PointerEvent) => e.preventDefault()} onMouseDown={(e: React.MouseEvent) => e.preventDefault()}
-              onClick={() => insert(symbol)}
+              onClick={() => insert(inserted)}
             >
               {symbol}
             </Button>

@@ -10,4 +10,6 @@ export interface ModeReport {
   save(): Promise<SaveResult>;
   /** Whether the sheet shows the inline exchange-rate prompt instead of the form. */
   rateMode(on: boolean): void;
+  /** Something is being written outside `save`: the sheet cannot be closed or saved meanwhile. */
+  busy(on: boolean): void;
 }

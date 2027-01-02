@@ -675,6 +675,51 @@ test.describe('@ux add sheet from anywhere', () => {
     await expect(page.getByRole('dialog')).toHaveCount(1);
     await expect(dialog(page).getByLabel('Note')).toHaveValue('nn');
   });
+
+  test('N does nothing under another dialog or in an open list', async ({ page }) => {
+    test.setTimeout(240_000);
+    await intoApp(page);
+    await addAccount(page, 'Everyday', '100.00');
+    await go(page, 'Accounts');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    await page.getByRole('button', { name: 'Add account', exact: true }).click();
+    await dialog(page).getByRole('button', { name: 'Cancel' }).focus();
+    await page.keyboard.press('n');
+    await expect(dialog(page).getByRole('heading', { name: 'Add account' })).toBeVisible();
+    await expect(page).not.toHaveURL(/new=/);
+    await dialog(page).getByRole('button', { name: 'Cancel' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+
+    await page.getByRole('button', { name: /actions/i }).first().click();
+    await expect(page.getByRole('menu')).toBeVisible();
+    await page.keyboard.press('n');
+    await page.waitForTimeout(500); // nothing should happen, so there is nothing to wait for
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page).not.toHaveURL(/new=/);
+    await page.keyboard.press('Escape');
+
+    await go(page, 'Overview');
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await page.getByLabel('Period').click();
+    await expect(page.getByRole('listbox')).toBeVisible();
+    await page.keyboard.press('n');
+    await page.waitForTimeout(500); // nothing should happen, so there is nothing to wait for
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(page).not.toHaveURL(/new=/);
+  });
+
+  test('turning privacy mode on takes down a confirmation that shows an amount', async ({ page }) => {
+    test.setTimeout(240_000);
+    await intoApp(page);
+    await addAccount(page, 'Everyday', '100.00');
+    await go(page, 'Transactions');
+    await addCategoryExpense(page, '12.50', 'Groceries');
+    const message = page.getByRole('status').filter({ hasText: '12.50' });
+    await expect(message).toBeVisible();
+    await page.getByRole('switch', { name: 'Privacy mode' }).click();
+    await expect(message).toHaveCount(0, { timeout: 1_000 });
+  });
 });
 
 test.describe('@ux add sheet for everyone', () => {

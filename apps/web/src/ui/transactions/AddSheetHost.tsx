@@ -3,6 +3,8 @@
 import type { TransactionRow, TransferRow } from '@cashfold/core';
 import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState, type MutableRefObject, type ReactNode } from 'react';
+import { usePrivacy } from '../privacy/usePrivacy';
+import { useStatus } from '../shell/StatusProvider';
 import { AddSheet } from './AddSheet';
 import type { SheetEntry } from './useSheetGuard';
 import { openKeyboardNow } from './useTouchFocus';
@@ -83,6 +85,12 @@ export function AddSheetHost({ children }: { children: ReactNode }) {
     [router, pathname],
   );
   const openEdit = useCallback((target: EditTarget) => open({ entry: 'push', ...target }), [open]);
+  // A confirmation carries the amount as text, so turning Privacy mode on takes it down.
+  const { on: privacy } = usePrivacy();
+  const status = useStatus();
+  useEffect(() => {
+    if (privacy) status.clear();
+  }, [privacy]);
   const api = useMemo<AddApi>(() => ({ openAdd, openEdit }), [openAdd, openEdit]);
   return (
     <AddContext.Provider value={api}>

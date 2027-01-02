@@ -114,7 +114,7 @@ export function TransactionMode({ formId, takeFocus, existing, draft, patch, rep
       if (wrong.has('lat') || wrong.has('lon')) setCoordinatesOpen(true);
       fail(result.errors);
     } else if (result.status === 'failed') setError(ledger.explain(result.code));
-    else if (result.status === 'attachment') setError(t('ledger.attachment.error.saved'));
+    else if (result.status === 'attachment') setError(t(result.removal ? 'ledger.attachment.error.removal' : 'ledger.attachment.error.saved'));
     else if (result.status === 'unreadable') setError(t('ledger.attachment.error.unreadable'));
     else if (result.status === 'rate') {
       setNeedRate({ currency: result.currency, asOfUtcS: result.asOfUtcS });
@@ -122,7 +122,7 @@ export function TransactionMode({ formId, takeFocus, existing, draft, patch, rep
     }
   }
 
-  if (needRate) return <RatePrompt {...needRate} formId={formId} onBack={() => { setNeedRate(undefined); report.rateMode(false); }} onSaved={() => { setNeedRate(undefined); report.rateMode(false); void submit(); }} />;
+  if (needRate) return <RatePrompt {...needRate} formId={formId} onBusy={report.busy} onBack={() => { setNeedRate(undefined); report.rateMode(false); }} onSaved={() => { setNeedRate(undefined); report.rateMode(false); void submit(); }} />;
 
   const tagLimit = tagNames.length >= MAX_TAGS;
   const category = choice.text !== '' ? { ...NO_CATEGORY, id: TYPED, label: choice.text } : categories.find((c) => c.id === choice.id) ?? null; // nothing chosen selects nothing, so the list opens at the top

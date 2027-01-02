@@ -18,7 +18,7 @@ test.describe('@ux help', () => {
     await expect(dialog.getByRole('heading', { name: 'Help', level: 2 })).toBeVisible();
     await expect(dialog.getByRole('button', { name: 'Show the getting-started card' })).toBeVisible();
     await expect(dialog.getByText('Keyboard shortcuts')).toBeVisible();
-    await expect(dialog.getByText('New entry')).toBeVisible();
+    await expect(dialog.getByText('New transaction')).toBeVisible();
     await expect(dialog.getByText('Open the command palette')).toBeVisible();
     await expect(dialog.getByText('Turn privacy mode on or off')).toBeVisible();
     await expect(dialog.locator('kbd')).toHaveCount(3);

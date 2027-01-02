@@ -154,7 +154,7 @@ description: "Task list for fast and safe entry in the add sheet"
 - [X] T061 Add a Playwright test to `e2e/ux-add.spec.ts`: opening an existing transaction and saving without changes leaves its row and balance identical, and adding works with the network offline (FR-037, FR-038)
 - [X] T062 Run `pnpm exec playwright test -c e2e/playwright.config.ts --workers=3` on all projects (including `rtl`, `pseudo`, `a11y.spec.ts`), `pnpm --filter @cashfold/web test:browser`, `pnpm verify` and `pnpm check:docs`; fix what fails
 - [ ] T063 Walk every scenario in specs/023-add-sheet-fast-entry/quickstart.md on a real iPhone, a real Android phone, the desktop app, and with VoiceOver or TalkBack. Needs a person with the devices
-- [ ] T064 Update the shortcut and add-sheet descriptions in `docs/` if they changed, then run `/cashfold-review` on the diff before each pull request
+- [X] T064 Update the shortcut and add-sheet descriptions in `docs/` if they changed, then run `/cashfold-review` on the diff before each pull request
 - [ ] T065 Re-run `/impeccable critique` on the add sheet and check SC-008: none of the 8 P1 findings and at least 30 of 40
 
 ## Dependencies

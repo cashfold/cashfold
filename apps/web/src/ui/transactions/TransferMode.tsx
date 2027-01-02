@@ -66,7 +66,7 @@ export function TransferMode({ formId, takeFocus, existing, draft, patch, report
   }
 
   if (needRate) {
-    return <RatePrompt {...needRate} formId={formId} onBack={() => { setNeedRate(undefined); report.rateMode(false); }} onSaved={() => { setNeedRate(undefined); report.rateMode(false); void submit(); }} />;
+    return <RatePrompt {...needRate} formId={formId} onBusy={report.busy} onBack={() => { setNeedRate(undefined); report.rateMode(false); }} onSaved={() => { setNeedRate(undefined); report.rateMode(false); void submit(); }} />;
   }
 
   if (usable.length < 2) {

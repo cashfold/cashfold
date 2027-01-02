@@ -27,7 +27,7 @@ export function Sheet({
   // The footer stays above the on-screen keyboard (spec 023, FR-006).
   useKeyboardInset(open)
   return (
-    <Dialog open={open} onClose={onClose} size={size} placement="sheet" className="mb-(--keyboard-inset,0px)">
+    <Dialog open={open} onClose={onClose} size={size} placement="sheet">
       <DialogTitle>{title}</DialogTitle>
       {description ? <DialogDescription>{description}</DialogDescription> : null}
       <DialogBody>{children}</DialogBody>

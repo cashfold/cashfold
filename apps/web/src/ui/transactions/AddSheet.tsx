@@ -26,7 +26,7 @@ const FORM_ID = 'add-sheet-form';
 
 /**
  * The one place a transaction or transfer is entered or edited (FR-007). Opens over any screen; amount focused, five fields, the rest under
- * "More details". Closing with unsaved input asks first, however it is closed (spec 023). The commands and payloads are those of the former forms (FR-048).
+ * "More details". Closing with unsaved input asks first, however it is closed (spec 023). The commands are those of the former forms (FR-048); new payees and tags travel inside them.
  */
 export function AddSheet({ entry, request, existing, existingTransfer, onClosed }: { entry: SheetEntry; request?: AddRequest | undefined; existing?: TransactionRow | undefined; existingTransfer?: TransferRow | undefined; onClosed: () => void }) {
   const { t, locale } = useI18n();
@@ -104,9 +104,10 @@ export function AddSheet({ entry, request, existing, existingTransfer, onClosed 
 
   // Saved already, and only its file is missing: closing says so instead of speaking of changes.
   const partial = held !== undefined && held.draft.savedId !== undefined && dirty && !isDraftDirty(held.initial, { ...held.draft, attachment: held.initial.attachment });
+  const removal = partial && held.draft.attachment.file === undefined;
   const latest = useRef(save);
   latest.current = save;
-  const report = useMemo<ModeReport>(() => ({ save: () => latest.current(), rateMode: setRate }), []);
+  const report = useMemo<ModeReport>(() => ({ save: () => latest.current(), rateMode: setRate, busy: setBusy }), []);
 
   // An entry belongs to the Fold it was opened in: if that one is gone, there is nowhere to save it (FR-039).
   const foldGone = draft !== undefined && ledger.fold !== undefined && ledger.fold.id !== draft.foldId;
@@ -157,8 +158,8 @@ export function AddSheet({ entry, request, existing, existingTransfer, onClosed 
       </Sheet>
       <ConfirmDialog
         open={confirming}
-        title={t(partial ? 'ledger.add.partial.title' : 'ledger.add.discard.title')}
-        body={t(partial ? 'ledger.add.partial.body' : 'ledger.add.discard.body')}
+        title={t(removal ? 'ledger.add.partial.removal.title' : partial ? 'ledger.add.partial.title' : 'ledger.add.discard.title')}
+        body={t(removal ? 'ledger.add.partial.removal.body' : partial ? 'ledger.add.partial.body' : 'ledger.add.discard.body')}
         confirmLabel={t(partial ? 'ledger.add.partial.confirm' : 'ledger.add.discard.confirm')}
         cancelLabel={t('ledger.add.keepEditing')} destructive
         onConfirm={guard.discard} onCancel={guard.keep}

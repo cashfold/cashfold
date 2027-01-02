@@ -49,32 +49,32 @@ export function ComboboxCreate({
         if (text !== '') onChange(text)
       }}
     >
-    <Combobox<string | null>
-      options={options}
-      value={value}
-      onChange={(next) => {
-        // Leaving the input can report `null` first; the typed text is still what the person means.
-        if (next !== null) typed.current = ''
-        onChange(next)
-      }}
-      displayValue={(v) => v ?? ''}
-      createOption={(typed) => typed}
-      toggleLabel={toggleLabel}
-      onQueryChange={(text) => {
-        typed.current = text
-        onTextChange?.(text)
-      }}
-      {...(placeholder === undefined ? {} : { placeholder })}
-      {...(autoFocus === undefined ? {} : { autoFocus })}
-      {...(ariaLabel === undefined ? {} : { 'aria-label': ariaLabel })}
-      {...(className === undefined ? {} : { className })}
-    >
-      {(option) => (
-        <ComboboxOption value={option}>
-          <ComboboxLabel>{options.includes(option) ? option : createLabel(option)}</ComboboxLabel>
-        </ComboboxOption>
-      )}
-    </Combobox>
+      <Combobox<string | null>
+        options={options}
+        value={value}
+        onChange={(next) => {
+          // Leaving the input can report `null` first; the typed text is still what the person means.
+          if (next !== null) typed.current = ''
+          onChange(next)
+        }}
+        displayValue={(v) => v ?? ''}
+        createOption={(query) => query}
+        toggleLabel={toggleLabel}
+        onQueryChange={(text) => {
+          typed.current = text
+          onTextChange?.(text)
+        }}
+        {...(placeholder === undefined ? {} : { placeholder })}
+        {...(autoFocus === undefined ? {} : { autoFocus })}
+        {...(ariaLabel === undefined ? {} : { 'aria-label': ariaLabel })}
+        {...(className === undefined ? {} : { className })}
+      >
+        {(option) => (
+          <ComboboxOption value={option}>
+            <ComboboxLabel>{options.includes(option) ? option : createLabel(option)}</ComboboxLabel>
+          </ComboboxOption>
+        )}
+      </Combobox>
     </div>
   )
 }

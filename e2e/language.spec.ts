@@ -11,8 +11,8 @@ const PASSWORD = 'correct horse battery staple';
 
 const TEXT = {
   en: { signUp: 'Create your account', starterFold: 'Personal', category: 'Food & Drink' },
-  uk: { signUp: 'Створіть обліковий запис', starterFold: 'Особистий', category: 'Їжа та напої', createAccount: 'Створити рахунок', add: 'Додати', name: 'Назва', opening: /^Початковий баланс/ },
-  pl: { signUp: 'Utwórz konto', starterFold: 'Osobista', category: 'Jedzenie i napoje', createAccount: 'Utwórz konto', add: 'Dodaj', name: 'Nazwa', opening: /^Saldo początkowe/ },
+  uk: { signUp: 'Створіть обліковий запис', starterFold: 'Особистий', category: 'Їжа та напої', moreSummary: 'Одержувач, теги, примітка тощо', createAccount: 'Створити рахунок', add: 'Додати', name: 'Назва', opening: /^Початковий баланс/ },
+  pl: { signUp: 'Utwórz konto', starterFold: 'Osobista', category: 'Jedzenie i napoje', moreSummary: 'Odbiorca, tagi, notatka i więcej', createAccount: 'Utwórz konto', add: 'Dodaj', name: 'Nazwa', opening: /^Saldo początkowe/ },
 } as const;
 
 /** English words that must not appear on a screen that is in another language. */
@@ -93,9 +93,9 @@ test.describe('@language', () => {
         await page.setViewportSize({ width: 390, height: 640 });
         await go(page, 'Transactions');
         await page.getByRole('button', { name: words.add, exact: true }).first().click();
-        const more = page.getByRole('dialog').locator('button[aria-controls][aria-expanded="false"]').filter({ has: page.locator('span span') });
-        await expect(more).toHaveCount(1);
-        expect(await more.locator('span').evaluateAll((spans) => spans.filter((s) => s.scrollWidth > s.clientWidth && getComputedStyle(s).overflow === 'hidden').length), 'the summary is whole').toBe(0);
+        const summary = page.getByRole('dialog').getByText(words.moreSummary, { exact: true });
+        await expect(summary).toBeVisible();
+        expect(await summary.evaluate((el) => el.scrollWidth <= el.clientWidth || getComputedStyle(el).overflow === 'visible'), 'the summary is whole').toBe(true);
         await noSideways(page, `the add sheet in ${language}`);
       });
 

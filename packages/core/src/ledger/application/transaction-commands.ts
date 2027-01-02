@@ -30,7 +30,8 @@ export type TransactionCommandError =
   | NotFound
   | SnapshotError
   | LabelError
-  | DomainError<'transaction_exists' | 'category_direction_mismatch' | 'category_not_allowed' | 'refund_must_be_income' | 'invalid_status_change' | 'not_deleted' | 'retention_expired'>;
+  | DomainError<'transaction_exists' | 'category_direction_mismatch' | 'category_not_allowed' | 'refund_must_be_income' | 'invalid_status_change' | 'not_deleted' | 'retention_expired'>
+  | DomainError<'label_exists'>;
 
 /** A payee or tag that does not exist yet: it is created in the same write as the entry that uses it. */
 export interface NewLabel {
@@ -101,6 +102,7 @@ async function createLabels(ctx: CommandContext, fold: Id, { newPayee, newTags }
   for (const label of wanted) {
     const name = validateLabelName(label.name);
     if (!name.ok) return name;
+    if ((await ctx.reader.getRecord(fold, label.id)) !== undefined) return err('label_exists', 'A label with this id already exists');
     ops.push({ fold, rec: label.id, table: label.table, fields: labelFieldPatch({ name: name.value, color: 0 }), sets: noSets });
   }
   if (ops.length > 0) {

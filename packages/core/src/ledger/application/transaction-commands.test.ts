@@ -206,6 +206,12 @@ describe('new payee and tags inside the write (FR-018)', () => {
     return [80, 90, 91].map((n) => records.get(id(n))?.fields.get(LABEL_FIELD.name)?.value);
   };
 
+  it('refuses a new label whose id belongs to a record already there, and writes nothing', async () => {
+    await add(10, { newPayee: payee });
+    const again = await add(10, { id: 'txn-again', newPayee: { ...payee, name: 'Another' } });
+    expect(again).toMatchObject({ ok: false, error: { code: 'label_exists' } });
+  });
+
   it('creates them together with the transaction', async () => {
     const r = await add(10, { newPayee: payee, newTags: tags });
     expect(r).toMatchObject({ ok: true, value: { payeeId: id(80), tagIds: [id(90), id(91)] } });
