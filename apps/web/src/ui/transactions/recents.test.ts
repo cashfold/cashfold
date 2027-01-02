@@ -53,18 +53,31 @@ describe('orderCategories', () => {
 });
 
 describe('recordRecents / pruneRecents', () => {
+  const expense = new Set(Array.from({ length: 12 }, (_, i) => `c${i + 1}`));
   it('records the account and moves the category to the front, capped at eight', () => {
     let r: Prefs['recents'] = { account: {}, categories: {} };
-    for (let i = 1; i <= 10; i++) r = recordRecents(r, 'f1', 'a1', `c${i}`);
+    for (let i = 1; i <= 10; i++) r = recordRecents(r, 'f1', 'a1', `c${i}`, expense);
     expect(r.account['f1']).toBe('a1');
     expect(r.categories['f1']).toHaveLength(8);
     expect(r.categories['f1']![0]).toBe('c10');
-    r = recordRecents(r, 'f1', 'a1', 'c5');
+    r = recordRecents(r, 'f1', 'a1', 'c5', expense);
     expect(r.categories['f1']![0]).toBe('c5');
     expect(new Set(r.categories['f1']).size).toBe(8);
   });
+  it('keeps eight of each direction, so income never pushes expense out', () => {
+    let r: Prefs['recents'] = { account: {}, categories: {} };
+    for (let i = 1; i <= 8; i++) r = recordRecents(r, 'f1', 'a1', `c${i}`, expense);
+    const income = new Set(Array.from({ length: 10 }, (_, i) => `i${i + 1}`));
+    for (const id of income) r = recordRecents(r, 'f1', 'a1', id, income);
+    expect(r.categories['f1']!.filter((id) => expense.has(id))).toHaveLength(8);
+    expect(r.categories['f1']!.filter((id) => income.has(id))).toHaveLength(8);
+  });
+  it('offers no deleted, archived or other-direction category', () => {
+    const own = [category('a'), category('old', null, { archived: true })];
+    expect(orderCategories(['gone', 'old', 'income', 'a'], own).recent.map((c) => c.id)).toEqual(['a']);
+  });
   it('records no category when the entry has none', () => {
-    expect(recordRecents({ account: {}, categories: {} }, 'f1', 'a1', null).categories).toEqual({});
+    expect(recordRecents({ account: {}, categories: {} }, 'f1', 'a1', null, expense).categories).toEqual({});
   });
   it('prunes ids that are not in the Fold any more', () => {
     const pruned = pruneRecents({ account: { f1: 'a1' }, categories: { f1: ['c1', 'c2', 'x'] } }, 'f1', new Set(['a1']), new Set(['c1', 'c2']));

@@ -12,7 +12,10 @@ import { useDesktop } from '../desktop/useDesktop';
 import { subscribeOverlays } from './overlay-signal';
 import { isApplePlatform } from '../palette/palette-keys';
 
-function ShortcutGroup({ title, shortcuts, platform, t }: { title: string; shortcuts: readonly HelpShortcut[]; platform: DesktopPlatform; t: Translate }) {
+/** N opens a new entry in a browser only, so it is not in the shortcut table the desktop shell is checked against. */
+const NEW_ENTRY: Pick<HelpShortcut, 'id' | 'keys'> = { id: 'new-transaction', keys: { mac: { modifiers: [], key: 'N' }, other: { modifiers: [], key: 'N' } } };
+
+function ShortcutGroup({ title, shortcuts, platform, t }: { title: string; shortcuts: readonly Pick<HelpShortcut, 'id' | 'keys'>[]; platform: DesktopPlatform; t: Translate }) {
   const id = useId();
   const system = platform === 'darwin' ? 'mac' : 'other';
   return (
@@ -43,10 +46,10 @@ export function HelpContent({ t, platform, status, onShowCard, apple = false }: 
   return (
     <>
       {platform === undefined ? (
-        // In a browser the web app has two keyboard shortcuts: the command palette (spec 015, FR-021) and Privacy mode (spec 016, FR-010).
+        // In a browser the web app has three keyboard shortcuts: a new entry (spec 023), the command palette (spec 015) and Privacy mode (spec 016).
         <section aria-label={t('help.shortcuts.heading')}>
           <Subheading level={3}>{t('help.shortcuts.heading')}</Subheading>
-          <ShortcutGroup title={t('help.shortcuts.app')} shortcuts={HELP_SHORTCUTS.filter((s) => s.action === 'palette' || s.action === 'privacy')} platform={apple ? 'darwin' : 'linux'} t={t} />
+          <ShortcutGroup title={t('help.shortcuts.app')} shortcuts={[NEW_ENTRY, ...HELP_SHORTCUTS.filter((s) => s.action === 'palette' || s.action === 'privacy')]} platform={apple ? 'darwin' : 'linux'} t={t} />
         </section>
       ) : (
         <section aria-label={t('help.shortcuts.heading')}>

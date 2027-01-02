@@ -10,6 +10,7 @@ import type { Account } from '../domain/account';
 import { checkEntryAllowed, type AccountError, type EntryError } from '../domain/account';
 import { decodeTransaction, deletedAtMs, type Transaction } from '../domain/records';
 import { addMembers, setTo } from '../domain/sets';
+import { labelFieldPatch, validateLabelName, type LabelError } from '../domain/label';
 import { TABLE, TXN_FIELD } from '../domain/tables';
 import {
   canTransition, transactionFieldPatch, validateTransactionEntry,
@@ -28,9 +29,24 @@ export type TransactionCommandError =
   | AccountError
   | NotFound
   | SnapshotError
-  | DomainError<'transaction_exists' | 'category_direction_mismatch' | 'category_not_allowed' | 'refund_must_be_income' | 'invalid_status_change' | 'not_deleted' | 'retention_expired'>;
+  | LabelError
+  | DomainError<'transaction_exists' | 'category_direction_mismatch' | 'category_not_allowed' | 'refund_must_be_income' | 'invalid_status_change' | 'not_deleted' | 'retention_expired'>
+  | DomainError<'label_exists'>;
 
-export interface AddTransactionCommand {
+/** A payee or tag that does not exist yet: it is created in the same write as the entry that uses it. */
+export interface NewLabel {
+  readonly id: Id;
+  readonly name: string;
+}
+
+interface WithNewLabels {
+  /** Replaces `payeeId`. */
+  readonly newPayee?: NewLabel;
+  /** Added to `tagIds`. */
+  readonly newTags?: readonly NewLabel[];
+}
+
+export interface AddTransactionCommand extends WithNewLabels {
   readonly fold: Id;
   readonly id: Id;
   readonly accountId: Id;
@@ -52,7 +68,7 @@ export interface AddTransactionCommand {
   readonly importId?: Id | null;
 }
 
-export interface TransactionChanges {
+export interface TransactionChanges extends WithNewLabels {
   readonly accountId?: Id;
   readonly direction?: TxnDirection;
   readonly amountMinor?: bigint;
@@ -78,6 +94,25 @@ export async function baseCurrencyOf(ctx: Reading, fold: Id) {
   const text = settings?.table === SETTINGS_TABLE ? settings.fields.get(FOLD_SETTINGS_FIELDS.baseCurrency)?.value : undefined;
   return typeof text === 'string' ? parseCurrency(text) : undefined;
 }
+
+/** Writes the new labels. A later error rolls them back with the rest of the command. */
+async function createLabels(ctx: CommandContext, fold: Id, { newPayee, newTags }: WithNewLabels): Promise<Result<true, TransactionCommandError>> {
+  const wanted = [...(newPayee ? [{ ...newPayee, table: TABLE.payee }] : []), ...(newTags ?? []).map((tag) => ({ ...tag, table: TABLE.tag }))];
+  const ops = [];
+  for (const label of wanted) {
+    const name = validateLabelName(label.name);
+    if (!name.ok) return name;
+    if ((await ctx.reader.getRecord(fold, label.id)) !== undefined) return err('label_exists', 'A label with this id already exists');
+    ops.push({ fold, rec: label.id, table: label.table, fields: labelFieldPatch({ name: name.value, color: 0 }), sets: noSets });
+  }
+  if (ops.length > 0) {
+    const written = await ctx.submit(ops);
+    if (!written.ok) return written as never;
+  }
+  return ok(true as const);
+}
+
+const withNewTags = (chosen: readonly Id[], added: readonly NewLabel[] | undefined): readonly Id[] => [...chosen, ...(added ?? []).map((tag) => tag.id)];
 
 /** A transaction must point at a category of its own direction, an existing payee and existing tags. */
 async function checkReferences(
@@ -123,15 +158,19 @@ export function createTransactionCommands({ clock }: { clock: ClockPort }) {
       const account = await loadAccount(ctx, c.fold, c.accountId);
       if (!account.ok) return account;
       const entry = validateTransactionEntry(
-        { direction: c.direction, amountMinor: c.amountMinor, currency: c.currency, occurredUtcMs: c.occurredUtcMs, tzOffsetMin: c.tzOffsetMin, tagIds: c.tagIds ?? [], note: c.note ?? '', place: c.place ?? null, status: c.status ?? 'posted' },
+        { direction: c.direction, amountMinor: c.amountMinor, currency: c.currency, occurredUtcMs: c.occurredUtcMs, tzOffsetMin: c.tzOffsetMin, tagIds: withNewTags(c.tagIds ?? [], c.newTags), note: c.note ?? '', place: c.place ?? null, status: c.status ?? 'posted' },
         account.value,
       );
       if (!entry.ok) return entry;
       const allowed = checkEntryAllowed(account.value, c.direction, entry.value.localDate);
       if (!allowed.ok) return allowed;
 
+      const labels = await createLabels(ctx, c.fold, c);
+      if (!labels.ok) return labels;
+      const payeeId = c.newPayee?.id ?? c.payeeId ?? null;
+
       const references = await checkReferences(ctx, c.fold, {
-        direction: c.direction, categoryId: c.categoryId ?? null, payeeId: c.payeeId ?? null, tagIds: entry.value.tagIds, isRefund: c.isRefund ?? false,
+        direction: c.direction, categoryId: c.categoryId ?? null, payeeId, tagIds: entry.value.tagIds, isRefund: c.isRefund ?? false,
       });
       if (!references.ok) return references;
 
@@ -139,7 +178,7 @@ export function createTransactionCommands({ clock }: { clock: ClockPort }) {
       if (!base.ok) return base;
 
       const fields = transactionFieldPatch({
-        ...entry.value, accountId: c.accountId, ...base.value, categoryId: c.categoryId ?? null, payeeId: c.payeeId ?? null,
+        ...entry.value, accountId: c.accountId, ...base.value, categoryId: c.categoryId ?? null, payeeId,
         attachmentRef: c.attachmentRef ?? null, isRefund: c.isRefund ?? false, isPinned: c.isPinned ?? false,
         origin: c.origin ?? null, importId: c.importId ?? null,
       });
@@ -158,7 +197,12 @@ export function createTransactionCommands({ clock }: { clock: ClockPort }) {
       const state = await ctx.reader.getRecord(c.fold, c.id);
       const current = state !== undefined && state.table === TABLE.transaction && isVisible(state) ? decodeTransaction(c.id, state) : undefined;
       if (state === undefined || current === undefined) return err('not_found', 'That transaction does not exist');
-      const ch = c.changes;
+      const { newPayee, newTags } = c.changes;
+      const ch: TransactionChanges = {
+        ...c.changes,
+        ...(newPayee && { payeeId: newPayee.id }),
+        ...(newTags !== undefined && newTags.length > 0 && { tagIds: withNewTags(c.changes.tagIds ?? current.tagIds, newTags) }),
+      };
 
       const accountId = ch.accountId ?? current.accountId;
       const account = await loadAccount(ctx, c.fold, accountId);
@@ -191,6 +235,8 @@ export function createTransactionCommands({ clock }: { clock: ClockPort }) {
         payeeId: ch.payeeId === undefined ? current.payeeId : ch.payeeId,
         isRefund: ch.isRefund ?? current.isRefund,
       };
+      const labels = await createLabels(ctx, c.fold, c.changes);
+      if (!labels.ok) return labels;
       const references = await checkReferences(ctx, c.fold, { direction: entry.value.direction, ...next, tagIds: entry.value.tagIds });
       if (!references.ok) return references;
 

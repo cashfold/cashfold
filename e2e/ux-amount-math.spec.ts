@@ -72,6 +72,7 @@ test.describe('@ux amount math', () => {
     const amount = sheet.getByLabel(/^Amount/).first();
     for (const [text, message] of [['12 +', /cannot be worked out/], ['5 / 0', /cannot divide by zero/], ['abc', /Enter the amount using digits/], ['(1', /cannot be worked out/]] as const) {
       await amount.fill(text);
+      await amount.blur(); // nothing is flagged while the field is being typed in (spec 023)
       await expect(sheet).toContainText(message);
       await sheet.getByRole('button', { name: 'Save' }).click();
       await expect(page.getByRole('dialog')).toHaveCount(1);
@@ -83,8 +84,10 @@ test.describe('@ux amount math', () => {
     await expect(result(sheet)).toHaveCount(0);
     await expect(sheet).toContainText('Nothing is rounded');
     await amount.fill('1.239');
+    await amount.blur();
     await expect(sheet).toContainText('2 decimal places');
     await amount.fill('5 + 92233720368547758');
+    await amount.blur();
     await expect(sheet).toContainText('too large');
 
     // Pasting a sum works as typing it does.

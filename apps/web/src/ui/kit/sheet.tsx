@@ -1,5 +1,6 @@
 import type React from 'react'
 import { Dialog, DialogActions, DialogBody, DialogDescription, DialogTitle } from './dialog'
+import { useKeyboardInset } from './useKeyboardInset'
 
 /**
  * A panel for forms and short tasks (FR-007): bottom-anchored with rounded top corners on narrow screens, centred from `sm` up. The body
@@ -23,8 +24,10 @@ export function Sheet({
   size?: 'sm' | 'md' | 'lg'
   children: React.ReactNode
 }) {
+  // The footer stays above the on-screen keyboard (spec 023, FR-006).
+  useKeyboardInset(open)
   return (
-    <Dialog open={open} onClose={onClose} size={size} placement="sheet" className="mb-[env(keyboard-inset-height,0px)]">
+    <Dialog open={open} onClose={onClose} size={size} placement="sheet">
       <DialogTitle>{title}</DialogTitle>
       {description ? <DialogDescription>{description}</DialogDescription> : null}
       <DialogBody>{children}</DialogBody>

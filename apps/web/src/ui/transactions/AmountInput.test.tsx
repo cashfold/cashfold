@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { I18nProvider } from '../i18n/I18nProvider';
 import { LedgerContext } from '../ledger/LedgerProvider';
 import { loadAmountExpression, parseMoney } from '../ledger/format';
-import { AmountInput } from './AmountInput';
+import { AmountInput, OPERATORS } from './AmountInput';
 
 await loadAmountExpression();
 
@@ -54,6 +54,17 @@ describe('AmountInput with sums', () => {
   it('keeps today\'s errors for a plain number', () => {
     expect(text(render('1.239'))).toContain('USD has 2 decimal places');
     expect(text(render('abc'))).toContain('Enter the amount using digits');
+  });
+
+  it('names the decimal mark to use, and says nothing about an empty field until the form asks', () => {
+    expect(text(render('12,50'))).toContain('Use “.” as the decimal mark.');
+    expect(render('')).not.toContain('aria-invalid');
+    expect(text(render('', { error: 'Enter an amount' }))).toContain('Enter an amount');
+  });
+
+  it('inserts a minus the parser reads, even in front of a number', () => {
+    const minus = OPERATORS.find(([, name]) => name === 'minus')!;
+    expect(parseMoney(`${minus[2]}5`, 'USD', 'en')).toEqual({ ok: true, value: -500n });
   });
 
   it('asks for the full keyboard, so the operators can be typed, and shows no placeholder', () => {

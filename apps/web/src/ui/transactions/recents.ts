@@ -36,10 +36,18 @@ export function orderCategories<C extends CategoryLike>(recentIds: readonly stri
   return { recent, groups: roots.map((root) => ({ root, children: usable.filter((c) => c.parentId === root.id) })) };
 }
 
-/** The recents after an entry is saved: its account, and its category moved to the front. */
-export function recordRecents(recents: Prefs['recents'], foldId: string, accountId: string, categoryId: string | null): Prefs['recents'] {
+/**
+ * The recents after an entry is saved: its account, and its category moved to the front. Up to eight are kept of the category's own direction
+ * (`sameDirection`) and eight of everything else, so one direction never pushes the other out.
+ */
+export function recordRecents(recents: Prefs['recents'], foldId: string, accountId: string, categoryId: string | null, sameDirection: ReadonlySet<string>): Prefs['recents'] {
   const next: Prefs['recents'] = { account: { ...recents.account, [foldId]: accountId }, categories: { ...recents.categories } };
-  if (categoryId !== null) next.categories[foldId] = [categoryId, ...(recents.categories[foldId] ?? []).filter((id) => id !== categoryId)].slice(0, MAX_RECENT_CATEGORIES);
+  if (categoryId !== null) {
+    let same = 0;
+    let other = 0;
+    next.categories[foldId] = [categoryId, ...(recents.categories[foldId] ?? []).filter((id) => id !== categoryId)]
+      .filter((id) => (sameDirection.has(id) ? same++ : other++) < MAX_RECENT_CATEGORIES);
+  }
   return next;
 }
 

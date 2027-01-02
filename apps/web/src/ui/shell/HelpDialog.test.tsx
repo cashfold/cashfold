@@ -42,17 +42,18 @@ describe('the shortcuts in the help dialog', () => {
     expect(html).toContain('<kbd');
   });
 
-  it('shows only the command palette and Privacy mode in a browser, the two shortcuts the web app has (specs 015 and 016)', () => {
+  it('shows a new entry, the command palette and Privacy mode in a browser, the three shortcuts the web app has (specs 015, 016 and 023)', () => {
     const html = render(undefined);
     expect(html).toContain(ENGLISH['help.shortcuts.heading']);
+    expect(html).toContain(ENGLISH['help.shortcut.new-transaction']);
+    expect(html).toContain('>N</kbd>');
     expect(html).toContain(ENGLISH['help.shortcut.palette']);
     expect(html).toContain('Ctrl+K');
     expect(html).toContain(ENGLISH['help.shortcut.privacy']);
     expect(html).toContain('Ctrl+Shift+M');
     expect(html).not.toContain(ENGLISH['help.shortcuts.locked']);
-    expect(html).not.toContain(ENGLISH['help.shortcut.new-transaction']);
     expect(html).not.toContain(ENGLISH['help.shortcuts.standard']);
-    expect(html.match(/<kbd/g)).toHaveLength(2);
+    expect(html.match(/<kbd/g)).toHaveLength(3);
   });
 
   it('writes the browser shortcut with the Command symbol on an Apple system', () => {

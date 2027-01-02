@@ -1,3 +1,4 @@
+import { useCallback } from 'react'
 import type React from 'react'
 import { Alert, AlertActions, AlertDescription, AlertTitle } from './alert'
 import { Button } from './button'
@@ -27,12 +28,17 @@ export function ConfirmDialog({
   onConfirm: () => void
   onCancel: () => void
 }) {
+  // Headless UI skips initial focus on a coarse pointer, and a dialog with nothing focused leaves the safe choice unmarked, so Cancel is focused here
+  // once it is in the page (spec 023, FR-013).
+  const focusCancel = useCallback((node: HTMLElement | null) => {
+    if (node !== null) requestAnimationFrame(() => node.focus())
+  }, [])
   return (
     <Alert open={open} onClose={onCancel}>
       <AlertTitle>{title}</AlertTitle>
       {body ? <AlertDescription>{body}</AlertDescription> : null}
       <AlertActions>
-        <Button plain autoFocus onClick={onCancel}>
+        <Button plain autoFocus ref={focusCancel} onClick={onCancel}>
           {cancelLabel}
         </Button>
         <Button color={destructive ? 'danger' : 'primary'} disabled={busy} onClick={onConfirm}>

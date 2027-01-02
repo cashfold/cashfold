@@ -37,7 +37,7 @@ export function Dialog({
         className="fixed inset-0 flex w-screen justify-center overflow-y-auto bg-zinc-950/25 px-2 py-2 transition duration-100 focus:outline-0 data-closed:opacity-0 data-enter:ease-out data-leave:ease-in sm:px-6 sm:py-8 lg:px-8 lg:py-16 dark:bg-zinc-950/50"
       />
 
-      <div className={clsx('fixed inset-0 w-screen overflow-y-auto', sheet && 'pt-6 sm:pt-0')}>
+      <div className={clsx('fixed inset-0 w-screen overflow-y-auto', sheet && 'bottom-(--keyboard-inset,0px) pt-6 sm:pt-0')}>
         <div
           className={clsx(
             'grid min-h-full justify-items-center sm:p-4',
@@ -51,7 +51,7 @@ export function Dialog({
               sizes[size],
               'row-start-2 w-full min-w-0 bg-white shadow-lg ring-1 ring-zinc-950/10 dark:bg-zinc-900 dark:ring-white/10 forced-colors:outline',
               sheet
-                ? 'flex max-h-[calc(100dvh-1.5rem)] flex-col rounded-t-3xl p-(--gutter) [--gutter:--spacing(5)] sm:mb-auto sm:max-h-[calc(100dvh-2rem)] sm:rounded-2xl sm:[--gutter:--spacing(8)]'
+                ? 'flex max-h-[calc(100dvh-1.5rem-var(--keyboard-inset,0px))] flex-col rounded-t-3xl p-(--gutter) [--gutter:--spacing(5)] sm:mb-auto sm:max-h-[calc(100dvh-2rem-var(--keyboard-inset,0px))] sm:rounded-2xl sm:[--gutter:--spacing(8)]'
                 : 'rounded-2xl p-(--gutter) [--gutter:--spacing(6)] sm:[--gutter:--spacing(8)]',
               'transition duration-100 will-change-transform data-closed:translate-y-12 data-closed:opacity-0 data-enter:ease-out data-leave:ease-in sm:data-closed:translate-y-0 sm:data-closed:data-enter:scale-95'
             )}
@@ -95,7 +95,7 @@ export function DialogActions({ className, ...props }: React.ComponentPropsWitho
       {...props}
       className={clsx(
         className,
-        'mt-8 flex shrink-0 flex-col-reverse items-center justify-end gap-3 *:w-full sm:flex-row sm:*:w-auto'
+        'mt-8 flex shrink-0 flex-col items-center justify-end gap-3 *:w-full sm:flex-row sm:*:w-auto'
       )}
     />
   )

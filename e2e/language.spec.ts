@@ -11,8 +11,8 @@ const PASSWORD = 'correct horse battery staple';
 
 const TEXT = {
   en: { signUp: 'Create your account', starterFold: 'Personal', category: 'Food & Drink' },
-  uk: { signUp: 'Створіть обліковий запис', starterFold: 'Особистий', category: 'Їжа та напої', createAccount: 'Створити рахунок', add: 'Додати', name: 'Назва', opening: /^Початковий баланс/ },
-  pl: { signUp: 'Utwórz konto', starterFold: 'Osobista', category: 'Jedzenie i napoje', createAccount: 'Utwórz konto', add: 'Dodaj', name: 'Nazwa', opening: /^Saldo początkowe/ },
+  uk: { signUp: 'Створіть обліковий запис', starterFold: 'Особистий', category: 'Їжа та напої', moreSummary: 'Одержувач, теги, примітка тощо', createAccount: 'Створити рахунок', add: 'Додати', name: 'Назва', opening: /^Початковий баланс/ },
+  pl: { signUp: 'Utwórz konto', starterFold: 'Osobista', category: 'Jedzenie i napoje', moreSummary: 'Odbiorca, tagi, notatka i więcej', createAccount: 'Utwórz konto', add: 'Dodaj', name: 'Nazwa', opening: /^Saldo początkowe/ },
 } as const;
 
 /** English words that must not appear on a screen that is in another language. */
@@ -85,10 +85,17 @@ test.describe('@language', () => {
         const words = TEXT[language];
         await page.goto('/sign-up/');
         await signUp(page, words.starterFold);
+        await go(page, 'Accounts');
+        await page.locator('main h1').locator('xpath=..').getByRole('button').last().click();
+        await page.getByRole('dialog').getByLabel(words.name, { exact: true }).fill('Everyday');
+        await page.getByRole('dialog').getByRole('button', { name: words.createAccount, exact: true }).click();
+        await expect(page.getByRole('dialog')).toHaveCount(0);
         await page.setViewportSize({ width: 390, height: 640 });
         await go(page, 'Transactions');
         await page.getByRole('button', { name: words.add, exact: true }).first().click();
-        await page.getByRole('dialog').waitFor({ state: 'attached' });
+        const summary = page.getByRole('dialog').getByText(words.moreSummary, { exact: true });
+        await expect(summary).toBeVisible();
+        expect(await summary.evaluate((el) => el.scrollWidth <= el.clientWidth || getComputedStyle(el).overflow === 'visible'), 'the summary is whole').toBe(true);
         await noSideways(page, `the add sheet in ${language}`);
       });
 
@@ -106,6 +113,7 @@ test.describe('@language', () => {
         await opening.fill('1.5 + 2.5');
         await expect(dialog.getByTestId('amount-result')).toHaveText(/^= 4,00 /);
         await opening.fill('12 +');
+        await opening.blur(); // nothing is flagged while it is being typed in
         await expect(dialog.getByTestId('amount-result')).toHaveCount(0);
         await expect(opening).toHaveAttribute('aria-invalid', 'true');
       });

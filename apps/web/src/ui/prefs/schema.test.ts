@@ -66,7 +66,7 @@ describe('parsePrefs', () => {
   it('caps recents per Fold at 8 categories and hints at 32', () => {
     const many = Array.from({ length: 20 }, (_, i) => `c${i}`);
     const prefs = parse({ v: 1, recents: { categories: { f1: many } }, hints: { dismissed: many.concat(many.map((x) => `${x}b`)) } });
-    expect(prefs.recents.categories['f1']).toEqual(many.slice(0, 8));
+    expect(prefs.recents.categories['f1']).toEqual(many.slice(0, 16));
     expect(prefs.hints.dismissed.length).toBe(32);
   });
 });

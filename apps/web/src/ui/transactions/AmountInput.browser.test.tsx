@@ -104,9 +104,12 @@ describe('the money input with sums', () => {
     const el = mount('');
     await userEvent.click(input(el));
     await userEvent.keyboard('12 +');
+    expect(el.textContent).not.toContain('cannot be worked out'); // nothing is flagged while it is being typed in
+    await userEvent.tab();
     expect(el.textContent).toContain('cannot be worked out');
     expect(input(el).getAttribute('aria-invalid')).toBe('true');
-    await userEvent.keyboard(' 3');
+    await userEvent.click(input(el));
+    await userEvent.keyboard('{End} 3');
     expect(el.querySelector('[data-testid="amount-result"]')!.textContent).toBe('= 15.00 USD');
     expect(input(el).getAttribute('aria-invalid')).toBeNull();
   });

@@ -17,6 +17,8 @@ export const metadata: Metadata = {
 
 // The brand colour of each theme (--primary in src/app/tokens.css): the browser's address bar and task switcher take it.
 export const viewport: Viewport = {
+  // The on-screen keyboard shrinks the page instead of covering its end, so a sheet's Save button stays in view (spec 023, research R7).
+  interactiveWidget: 'resizes-content',
   themeColor: [
     { media: '(prefers-color-scheme: light)', color: '#047857' },
     { media: '(prefers-color-scheme: dark)', color: '#10b981' },

@@ -1,19 +1,15 @@
-/** What survives switching between expense, income and transfer: the amount and the note typed so far. */
-export interface Carry {
-  amount: string;
-  note: string;
-}
+import type { EntryDraft } from './draft';
+import type { SaveResult } from './save';
 
-// What a mode of the add sheet (transaction or transfer) tells the sheet around it.
+/** Changes the sheet's draft. The function form reads the latest values, for changes made from an event that may be behind. */
+export type PatchDraft = (change: Partial<EntryDraft> | ((draft: EntryDraft) => Partial<EntryDraft>)) => void;
+
+// What a mode of the add sheet (transaction or transfer) asks of the sheet around it. What is typed is not reported: it lives in the sheet's draft.
 export interface ModeReport {
-  /** Whether the form holds something not saved yet (closing then asks first). */
-  dirty(dirty: boolean): void;
-  /** Whether a save is running (the Save button waits). */
-  busy(busy: boolean): void;
+  /** Saves the draft. On success the sheet announces it and closes; any other result is the mode's to show. */
+  save(): Promise<SaveResult>;
   /** Whether the sheet shows the inline exchange-rate prompt instead of the form. */
   rateMode(on: boolean): void;
-  /** The values worth keeping if the person switches to another mode; the sheet hands them to that mode when it opens. */
-  carry(values: Carry): void;
-  /** Saved: closes the sheet and announces `messageKey`. */
-  done(messageKey: string): void;
+  /** Something is being written outside `save`: the sheet cannot be closed or saved meanwhile. */
+  busy(on: boolean): void;
 }

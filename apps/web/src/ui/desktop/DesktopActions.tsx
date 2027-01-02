@@ -11,6 +11,7 @@ import { recentFoldsOf } from './desktop-presence';
 import { focusRequests } from './focus-request';
 import { togglePalette } from '../palette/palette-bus';
 import { usePrivacy } from '../privacy/usePrivacy';
+import { requestLeave } from '../transactions/useSheetGuard';
 import { performMenuAction } from './menu-action';
 
 /** Carries out what the desktop shell reports: a shortcut was pressed. Mounted in the unlocked shell, only in the desktop app. */
@@ -41,8 +42,11 @@ export default function DesktopActions() {
           const { ledger: l, router: r } = latest.current;
           const fold = recentFoldsOf(l.folds, l.fold?.id)[index];
           if (fold === undefined) return;
-          l.selectFold(fold.id);
-          r.push('/overview/');
+          // An unsaved entry belongs to the current Fold: it is asked about before the switch (spec 023, FR-039).
+          requestLeave(() => {
+            l.selectFold(fold.id);
+            r.push('/overview/');
+          });
         },
       });
       // The palette shortcut toggles the palette itself; it does not close Help or the drawer first (the palette never opens over another dialog).

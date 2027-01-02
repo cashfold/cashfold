@@ -1,5 +1,5 @@
 import type { ElectronApplication, Page } from '@playwright/test';
-import { createAccount, go, moreDetails } from '../../../e2e/fixtures/nav.js';
+import { cancelAdd, createAccount, go, moreDetails } from '../../../e2e/fixtures/nav.js';
 import { addExpense, expect, signUp, test } from './fixtures';
 
 // Spec 006, user story 4: a row has a native context menu with exactly its actions, and a CSV dropped on the window starts the import. The drop is a
@@ -126,6 +126,7 @@ test('a file dropped on the open add sheet becomes its receipt, and is attached 
     transfer.items.add(new File(['jpegbytes'], 'receipt.jpg', { type: 'image/jpeg' }));
     document.body.dispatchEvent(new DragEvent('drop', { dataTransfer: transfer, bubbles: true, cancelable: true }));
   });
-  await expect(dialog.locator('#attachment-file')).toHaveValue(/receipt\.jpg$/);
+  await expect(dialog.getByTestId('attachment-chosen')).toHaveText('receipt.jpg');
   expect(await page.evaluate(() => location.pathname)).not.toBe('/settings/data/');
+  await cancelAdd(page, dialog); // an unsaved entry would have the app ask before it closes
 });
