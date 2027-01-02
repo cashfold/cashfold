@@ -741,3 +741,34 @@ test.describe('@ux add sheet for everyone', () => {
     await expect(save).toBeFocused();
   });
 });
+
+test.describe('@ux add sheet leaves the ledger as it was', () => {
+  test.beforeEach(({ browserName }) => {
+    test.skip(browserName === 'webkit', 'OPFS access handles in workers are verified on Chromium and Firefox');
+  });
+
+  test('saving an edit with no change keeps the row and the balance, and adding works offline', async ({ page, context }) => {
+    test.setTimeout(240_000);
+    await intoApp(page);
+    await addAccount(page, 'Everyday', '100.00');
+    await go(page, 'Transactions');
+    await addCategoryExpense(page, '12.50', 'Groceries');
+    const row = page.getByTestId('tx-row');
+    const before = await row.innerText();
+
+    await row.getByRole('button').first().click();
+    await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(row).toHaveCount(1);
+    expect(await row.innerText()).toBe(before);
+
+    await context.setOffline(true);
+    const sheet = await openAdd(page);
+    await sheet.getByLabel(/^Amount/).fill('3.00');
+    await sheet.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(row).toHaveCount(2);
+    await go(page, 'Accounts');
+    await expect(page.getByTestId('account-row').getByTestId('account-balance')).toHaveText('84.50 USD');
+  });
+});

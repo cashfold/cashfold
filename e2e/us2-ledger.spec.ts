@@ -157,6 +157,8 @@ test.describe('@us2 ledger', () => {
     await dialog.getByLabel('Amount (USD)').fill('8.00');
     await dialog.getByLabel('Category').fill('Groceries');
     await dialog.getByRole('option', { name: /Food & Drink › Groceries/ }).click();
+    // A picked option hands focus back to the field on the next frame: a script is quick enough to have moved on, and lose it.
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
     await moreDetails(dialog);
     await dialog.getByLabel('Payee').fill('Corner shop');
     await dialog.getByLabel(/^Tags/).fill('weekly');
